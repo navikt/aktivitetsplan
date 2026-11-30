@@ -31,7 +31,7 @@ function MalContent(props: MalContentProps) {
     if (!mal && !disabled) {
         return (
             <div className="flex w-full min-w-0 flex-row items-center gap-1">
-                <div className="min-w-0 flex-1 line-clamp-2">
+                <div className="min-w-0 flex-1 line-clamp-4">
                     <Heading level="2" size="small" className="inline">
                         Mitt mål:{' '}
                     </Heading>
@@ -54,7 +54,7 @@ function MalContent(props: MalContentProps) {
 
     return (
         <div className="flex w-full min-w-0 flex-row items-center gap-1">
-            <div className="min-w-0 flex-1 line-clamp-2">
+            <div className="min-w-0 flex-1 line-clamp-4">
                 <Heading level="2" size="small" className="inline">
                     Mitt mål:{' '}
                 </Heading>
