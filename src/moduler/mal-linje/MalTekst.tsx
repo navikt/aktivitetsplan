@@ -19,11 +19,7 @@ function MalText(props: MalTextProps) {
         );
     }
 
-    return (
-        <span className={`${props.className ?? ''} whitespace-pre-wrap`}>
-            {props.mal}
-        </span>
-    );
+    return <span className={`${props.className ?? ''} whitespace-pre-wrap`}>{props.mal}</span>;
 }
 
 export default MalText;

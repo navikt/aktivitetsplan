@@ -6,69 +6,40 @@ import { logKlikkKnapp } from '../../analytics/analytics';
 import { shallowEqual, useSelector } from 'react-redux';
 import { Button, Heading } from '@navikt/ds-react';
 import { PencilIcon } from '@navikt/aksel-icons';
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import classNames from 'classnames';
 import { selectViserAktivPeriode } from '../oppfolging-status/oppfolging-selector';
 import MalText from './MalTekst';
 
 interface MalContentProps {
     mal?: string;
     disabled: boolean;
+    erUtvidet: boolean;
+    onKanUtvidesChange: (kanUtvides: boolean) => void;
 }
 
-function MalContent(props: MalContentProps) {
-    const { disabled, mal } = props;
-    const erVeileder = useErVeileder();
-    const navigate = useNavigate();
-    const { malRoute } = useRoutes();
-    const endreMal = (tekst: string) => {
-        navigate(malRoute());
-        loggMittMalKlikk(erVeileder);
-        logKlikkKnapp(tekst);
-    };
+function MalContent({ disabled, mal, erUtvidet, onKanUtvidesChange }: MalContentProps) {
+    const tekstRef = useRef<HTMLDivElement>(null);
 
-    const viserInnevaerendePeriode = useSelector(selectViserAktivPeriode, shallowEqual);
+    useLayoutEffect(() => {
+        const element = tekstRef.current;
+        if (!element || erUtvidet) return;
 
-    if (!mal && !disabled) {
-        return (
-            <div className="flex w-full min-w-0 flex-row items-center gap-1">
-                <div className="min-w-0 flex-1 line-clamp-4">
-                    <Heading level="2" size="small" className="inline">
-                        Mitt mål:{' '}
-                    </Heading>
-                    <MalText disabled={disabled} mal={mal} className="inline" />
-                </div>
-                <Button
-                    onClick={() => endreMal('Sett et mål')}
-                    variant="tertiary"
-                    size="small"
-                    icon={<PencilIcon aria-hidden />}
-                    className="hidden shrink-0 sm:flex"
-                >
-                    <span className="hidden sm:inline">Sett et mål</span>
-                </Button>
-            </div>
-        );
-    }
+        const sjekkOmTekstErAvkortet = () => onKanUtvidesChange(element.scrollHeight > element.clientHeight + 1);
+        sjekkOmTekstErAvkortet();
 
-    const knappTekst = viserInnevaerendePeriode ? 'Rediger' : 'Se tidligere mål';
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(sjekkOmTekstErAvkortet);
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, [erUtvidet, mal, disabled, onKanUtvidesChange]);
 
     return (
-        <div className="flex w-full min-w-0 flex-row items-center gap-1">
-            <div className="min-w-0 flex-1 line-clamp-4">
-                <Heading level="2" size="small" className="inline">
-                    Mitt mål:{' '}
-                </Heading>
-                <MalText disabled={disabled} mal={mal} className="inline" />
-            </div>
-            <Button
-                onClick={() => endreMal(knappTekst)}
-                variant="tertiary"
-                size="small"
-                icon={<PencilIcon aria-hidden />}
-                className="hidden shrink-0 sm:flex"
-            >
-                <span className="hidden sm:inline">{knappTekst}</span>
-            </Button>
+        <div ref={tekstRef} id="mitt-mal-tekst" className={classNames('min-w-0', { 'line-clamp-4': !erUtvidet })}>
+            <Heading level="2" size="small" className="inline">
+                Mitt mål:{' '}
+            </Heading>
+            <MalText disabled={disabled} mal={mal} />
         </div>
     );
 }
@@ -76,44 +47,30 @@ function MalContent(props: MalContentProps) {
 interface MalRedigerKnappProps {
     mal?: string;
     disabled: boolean;
-    className?: string;
 }
 
-export function MalRedigerKnapp({ mal, disabled, className }: MalRedigerKnappProps) {
+export function MalRedigerKnapp({ mal, disabled }: MalRedigerKnappProps) {
     const erVeileder = useErVeileder();
     const navigate = useNavigate();
     const { malRoute } = useRoutes();
     const viserInnevaerendePeriode = useSelector(selectViserAktivPeriode, shallowEqual);
 
-    const endreMal = (tekst: string) => {
+    const knappTekst = !mal && !disabled ? 'Sett et mål' : viserInnevaerendePeriode ? 'Rediger' : 'Se tidligere mål';
+
+    const endreMal = (event: React.MouseEvent) => {
+        event.stopPropagation();
         navigate(malRoute());
         loggMittMalKlikk(erVeileder);
-        logKlikkKnapp(tekst);
+        logKlikkKnapp(knappTekst);
     };
-
-    if (!mal && !disabled) {
-        return (
-            <Button
-                onClick={() => endreMal('Sett et mål')}
-                variant="tertiary"
-                size="small"
-                icon={<PencilIcon aria-hidden />}
-                className={className}
-            >
-                <span className="hidden sm:inline">Sett et mål</span>
-            </Button>
-        );
-    }
-
-    const knappTekst = viserInnevaerendePeriode ? 'Rediger' : 'Se tidligere mål';
 
     return (
         <Button
-            onClick={() => endreMal(knappTekst)}
+            onClick={endreMal}
             variant="tertiary"
             size="small"
             icon={<PencilIcon aria-hidden />}
-            className={`shrink-0 ${className ?? ''}`}
+            className="shrink-0"
         >
             <span className="hidden sm:inline">{knappTekst}</span>
         </Button>
@@ -121,3 +78,4 @@ export function MalRedigerKnapp({ mal, disabled, className }: MalRedigerKnappPro
 }
 
 export default MalContent;
+
