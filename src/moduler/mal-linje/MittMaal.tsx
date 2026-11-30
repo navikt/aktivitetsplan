@@ -1,4 +1,4 @@
-import { Alert, Heading, Skeleton } from '@navikt/ds-react';
+import { Alert, Skeleton } from '@navikt/ds-react';
 import { CompassIcon } from '@navikt/aksel-icons';
 import classNames from 'classnames';
 import { isAfter, parseISO } from 'date-fns';
@@ -36,22 +36,16 @@ function MittMaal() {
     return (
         <div
             className={classNames(
-                'flex w-full flex-col items-start gap-2 rounded-lg border-2 bg-ax-bg-default px-4 py-3 sm:flex-row sm:gap-6 sm:px-4',
+                'flex w-full flex-row items-baseline gap-1 rounded-lg border-2 bg-ax-bg-default px-4 py-3',
                 {
                     'border-dashed border-ax-border-neutral-subtle': !mal && !disabled,
                     'border-solid border-ax-border-neutral-subtle': mal || disabled,
                 },
             )}
         >
-            <div className="flex w-full items-center justify-between sm:w-auto sm:shrink-0">
-                <div className="flex shrink-0 items-center gap-2">
-                    <NotifikasjonMarkering visible={nyEndring} />
-                    <CompassIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    <Heading level="2" size="small">
-                        Mitt mål:
-                    </Heading>
-                </div>
-                <MalRedigerKnapp mal={mal} disabled={disabled} className="sm:hidden" />
+            <div className="flex shrink-0 items-baseline gap-1">
+                <NotifikasjonMarkering visible={nyEndring} />
+                <CompassIcon className="relative top-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             </div>
 
             <div className="min-w-0 flex-1">
@@ -61,6 +55,8 @@ function MittMaal() {
                     </Await>
                 </Suspense>
             </div>
+
+            <MalRedigerKnapp mal={mal} disabled={disabled} className="sm:hidden" />
         </div>
     );
 }

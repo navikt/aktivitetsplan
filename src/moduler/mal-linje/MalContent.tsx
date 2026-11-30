@@ -4,11 +4,11 @@ import { useRoutes } from '../../routing/useRoutes';
 import { loggMittMalKlikk } from '../../felles-komponenter/utils/logging';
 import { logKlikkKnapp } from '../../analytics/analytics';
 import { shallowEqual, useSelector } from 'react-redux';
-import { BodyShort, Button } from '@navikt/ds-react';
+import { Button, Heading } from '@navikt/ds-react';
 import { PencilIcon } from '@navikt/aksel-icons';
 import React from 'react';
-import MalText from './MalTekst';
 import { selectViserAktivPeriode } from '../oppfolging-status/oppfolging-selector';
+import MalText from './MalTekst';
 
 interface MalContentProps {
     mal?: string;
@@ -30,14 +30,19 @@ function MalContent(props: MalContentProps) {
 
     if (!mal && !disabled) {
         return (
-            <div className="flex w-full min-w-0 flex-row items-center justify-between gap-2">
-                <BodyShort className="min-w-0 flex-1">Skriv litt om hva som er målet ditt.</BodyShort>
+            <div className="flex w-full min-w-0 flex-row items-center gap-1">
+                <div className="min-w-0 flex-1 line-clamp-2">
+                    <Heading level="2" size="small" className="inline">
+                        Mitt mål:{' '}
+                    </Heading>
+                    <MalText disabled={disabled} mal={mal} className="inline" />
+                </div>
                 <Button
                     onClick={() => endreMal('Sett et mål')}
                     variant="tertiary"
                     size="small"
                     icon={<PencilIcon aria-hidden />}
-                    className="hidden sm:flex"
+                    className="hidden shrink-0 sm:flex"
                 >
                     <span className="hidden sm:inline">Sett et mål</span>
                 </Button>
@@ -48,9 +53,12 @@ function MalContent(props: MalContentProps) {
     const knappTekst = viserInnevaerendePeriode ? 'Rediger' : 'Se tidligere mål';
 
     return (
-        <div className="flex w-full min-w-0 flex-row items-start gap-2">
-            <div className="min-w-0 flex-1">
-                <MalText disabled={disabled} mal={mal} />
+        <div className="flex w-full min-w-0 flex-row items-center gap-1">
+            <div className="min-w-0 flex-1 line-clamp-2">
+                <Heading level="2" size="small" className="inline">
+                    Mitt mål:{' '}
+                </Heading>
+                <MalText disabled={disabled} mal={mal} className="inline" />
             </div>
             <Button
                 onClick={() => endreMal(knappTekst)}
