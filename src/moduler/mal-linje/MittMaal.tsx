@@ -52,7 +52,11 @@ function MittMaal() {
                 <CompassIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
             </div>
 
-            <div className="min-w-0 flex-1 pt-1">
+            <div
+                className={classNames('-mx-1 -mb-1 min-w-0 flex-1 rounded-sm px-1 py-1 transition-colors', {
+                    'hover:bg-ax-bg-neutral-soft': kanUtvides,
+                })}
+            >
                 <Suspense fallback={<MalFallback />}>
                     <Await resolve={malPromise}>
                         <MalContent
