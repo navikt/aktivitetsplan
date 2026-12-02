@@ -8,7 +8,7 @@ interface MalTextProps {
 
 function MalText(props: MalTextProps) {
     if (props.disabled) {
-        return <span className={props.className}>Trykk på rediger for å se dine tidligere mål</span>;
+        return <span className={props.className}>Trykk på "Rediger" for å se dine tidligere mål</span>;
     }
     if (!props.mal) {
         return (
