@@ -1,4 +1,6 @@
 import React from 'react';
+import { shallowEqual, useSelector } from 'react-redux';
+import { selectViserAktivPeriode } from '../oppfolging-status/oppfolging-selector';
 
 interface MalTextProps {
     mal?: string;
@@ -7,8 +9,11 @@ interface MalTextProps {
 }
 
 function MalText(props: MalTextProps) {
+    const viserInnevaerendePeriode = useSelector(selectViserAktivPeriode, shallowEqual);
+
     if (props.disabled) {
-        return <span className={props.className}>Trykk på "Rediger" for å se dine tidligere mål</span>;
+        const knappTekst = viserInnevaerendePeriode ? 'Rediger' : 'Se tidligere mål';
+        return <span className={props.className}>Trykk på "{knappTekst}" for å se dine tidligere mål</span>;
     }
     if (!props.mal) {
         return (
