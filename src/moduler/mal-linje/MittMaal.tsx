@@ -1,8 +1,7 @@
-import { Alert, Skeleton } from '@navikt/ds-react';
-import { CompassIcon } from '@navikt/aksel-icons';
+import { Alert, Button, Skeleton } from '@navikt/ds-react';
 import classNames from 'classnames';
 import { isAfter, parseISO } from 'date-fns';
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { shallowEqual, useSelector } from 'react-redux';
 import { Await, useRouteLoaderData } from 'react-router';
 
@@ -15,6 +14,7 @@ import { selectGjeldendeMal, selectMalStatus } from '../mal/aktivitetsmal-select
 import { InitialPageLoadResult } from '../../routing/loaders';
 import MalContent, { MalRedigerKnapp } from './MalContent';
 import { ReadWriteMode, selectReadWriteMode } from '../../utils/readOrWriteModeSlice';
+import { ChevronDownIcon, ChevronUpIcon, CompassIcon } from '@navikt/aksel-icons';
 
 function MittMaal() {
     const avhengigheter = useSelector(selectMalStatus, shallowEqual);
@@ -32,31 +32,61 @@ function MittMaal() {
 
     const noeHarFeilet = avhengigheter === 'ERROR';
     const { mal: malPromise } = useRouteLoaderData('root') as InitialPageLoadResult;
+    const [erUtvidet, setErUtvidet] = useState(false);
+    const [kanUtvides, setKanUtvides] = useState(false);
     if (noeHarFeilet) return <Alert variant={'error'}>Kunne ikke hente mål</Alert>;
     return (
         <div
             className={classNames(
-                'flex w-full flex-row items-baseline gap-1 rounded-lg border-2 bg-ax-bg-default px-4 py-3',
+                'flex w-full flex-row items-start gap-2 rounded-lg border-2 bg-ax-bg-default px-4 py-3',
                 {
+                    'cursor-pointer': kanUtvides,
                     'border-dashed border-ax-border-neutral-subtle': !mal && !disabled,
                     'border-solid border-ax-border-neutral-subtle': mal || disabled,
                 },
             )}
+            onClick={() => kanUtvides && setErUtvidet((utvidet) => !utvidet)}
         >
-            <div className="flex shrink-0 items-baseline gap-1">
+            <div className="flex shrink-0 items-center gap-1 pt-1.5">
                 <NotifikasjonMarkering visible={nyEndring} />
-                <CompassIcon className="relative top-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                <CompassIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
             </div>
 
-            <div className="min-w-0 flex-1">
+            <div
+                className={classNames('-mx-1 -mb-1 min-w-0 flex-1 rounded-sm px-1 py-1 transition-colors', {
+                    'hover:bg-ax-bg-neutral-soft': kanUtvides,
+                })}
+            >
                 <Suspense fallback={<MalFallback />}>
                     <Await resolve={malPromise}>
-                        <MalContent disabled={disabled} mal={mal} />
+                        <MalContent
+                            disabled={disabled}
+                            mal={mal}
+                            erUtvidet={erUtvidet}
+                            onKanUtvidesChange={setKanUtvides}
+                        />
                     </Await>
                 </Suspense>
             </div>
 
-            <MalRedigerKnapp mal={mal} disabled={disabled} className="sm:hidden" />
+            <div className="flex shrink-0 items-center">
+                <MalRedigerKnapp mal={mal} disabled={disabled} />
+                {kanUtvides && (
+                    <Button
+                        type="button"
+                        variant="tertiary-neutral"
+                        size="small"
+                        aria-expanded={erUtvidet}
+                        aria-controls="mitt-mal-tekst"
+                        aria-label={erUtvidet ? 'Skjul hele målet' : 'Vis hele målet'}
+                        icon={erUtvidet ? <ChevronUpIcon aria-hidden /> : <ChevronDownIcon aria-hidden />}
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            setErUtvidet((utvidet) => !utvidet);
+                        }}
+                    />
+                )}
+            </div>
         </div>
     );
 }
