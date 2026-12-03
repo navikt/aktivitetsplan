@@ -23,10 +23,6 @@ const defaultStore: RootState = {
         readOrWriteMode: {
             mode: ReadWriteMode.WRITE,
         },
-        dragAndDrop: {
-            dragging: false,
-            aktivitet: undefined,
-        },
         visteAktiviteterMedEndringer: {
             data: [],
         },
@@ -88,6 +84,7 @@ const defaultStore: RootState = {
             data: {
                 'aktivitetsplan.journalforing': true,
                 'aktivitetsplan.tryggtekst': true,
+                'aktivitetsplan.enableMotedeltakere': true,
             },
         },
         filter: {

@@ -1,9 +1,7 @@
-import './mitt-maal.less';
-
-import { Alert, Button, Heading, Skeleton } from '@navikt/ds-react';
+import { Alert, Button, Skeleton } from '@navikt/ds-react';
 import classNames from 'classnames';
 import { isAfter, parseISO } from 'date-fns';
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import { shallowEqual, useSelector } from 'react-redux';
 import { Await, useRouteLoaderData } from 'react-router';
 
@@ -13,10 +11,10 @@ import NotifikasjonMarkering from '../../felles-komponenter/utils/NotifikasjonMa
 import { selectIdentitetData } from '../identitet/identitet-selector';
 import { selectLestAktivitetsplan } from '../lest/lest-selector';
 import { selectGjeldendeMal, selectMalStatus } from '../mal/aktivitetsmal-selector';
-import MaalIkon from './Aktivitetsplan_maal.svg?react';
 import { InitialPageLoadResult } from '../../routing/loaders';
-import MalContent from './MalContent';
+import MalContent, { MalRedigerKnapp } from './MalContent';
 import { ReadWriteMode, selectReadWriteMode } from '../../utils/readOrWriteModeSlice';
+import { ChevronDownIcon, ChevronUpIcon, CompassIcon } from '@navikt/aksel-icons';
 
 function MittMaal() {
     const avhengigheter = useSelector(selectMalStatus, shallowEqual);
@@ -34,46 +32,70 @@ function MittMaal() {
 
     const noeHarFeilet = avhengigheter === 'ERROR';
     const { mal: malPromise } = useRouteLoaderData('root') as InitialPageLoadResult;
+    const [erUtvidet, setErUtvidet] = useState(false);
+    const [kanUtvides, setKanUtvides] = useState(false);
     if (noeHarFeilet) return <Alert variant={'error'}>Kunne ikke hente mål</Alert>;
     return (
-        <>
+        <div
+            className={classNames(
+                'flex w-full flex-row items-start gap-2 rounded-lg border-2 bg-ax-bg-default px-4 py-3',
+                {
+                    'cursor-pointer': kanUtvides,
+                    'border-dashed border-ax-border-neutral-subtle': !mal && !disabled,
+                    'border-solid border-ax-border-neutral-subtle': mal || disabled,
+                },
+            )}
+            onClick={() => kanUtvides && setErUtvidet((utvidet) => !utvidet)}
+        >
+            <div className="flex shrink-0 items-center gap-1 pt-1.5">
+                <NotifikasjonMarkering visible={nyEndring} />
+                <CompassIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            </div>
+
             <div
-                className={classNames('flex rounded-md p-4 border-2 border-ax-border-neutral-subtle', {
-                    'border-dashed': !mal && !disabled,
-                    'border-solid': mal || disabled,
+                className={classNames('-mx-1 -mb-1 min-w-0 flex-1 rounded-sm px-1 py-1 transition-colors', {
+                    'hover:bg-ax-bg-neutral-soft': kanUtvides,
                 })}
             >
-                <div className="flex sm:flex-row items-center gap-6">
-                    <MaalIkon aria-hidden={true} role="img" className="hidden sm:block mx-4 min-w-fit" />
-                    <div>
-                        <div className="flex mb-2 items-center">
-                            <NotifikasjonMarkering visible={nyEndring} />
-                            <Heading level="2" size="medium" className={'flex'}>
-                                Mitt mål
-                            </Heading>
-                        </div>
-                        <Suspense fallback={<MalFallback />}>
-                            <Await resolve={malPromise}>
-                                <MalContent disabled={disabled} mal={mal} />
-                            </Await>
-                        </Suspense>
-                    </div>
-                </div>
+                <Suspense fallback={<MalFallback />}>
+                    <Await resolve={malPromise}>
+                        <MalContent
+                            disabled={disabled}
+                            mal={mal}
+                            erUtvidet={erUtvidet}
+                            onKanUtvidesChange={setKanUtvides}
+                        />
+                    </Await>
+                </Suspense>
             </div>
-        </>
+
+            <div className="flex shrink-0 items-center">
+                <MalRedigerKnapp mal={mal} disabled={disabled} />
+                {kanUtvides && (
+                    <Button
+                        type="button"
+                        variant="tertiary-neutral"
+                        size="small"
+                        aria-expanded={erUtvidet}
+                        aria-controls="mitt-mal-tekst"
+                        aria-label={erUtvidet ? 'Skjul hele målet' : 'Vis hele målet'}
+                        icon={erUtvidet ? <ChevronUpIcon aria-hidden /> : <ChevronDownIcon aria-hidden />}
+                        onClick={(event) => {
+                            event.stopPropagation();
+                            setErUtvidet((utvidet) => !utvidet);
+                        }}
+                    />
+                )}
+            </div>
+        </div>
     );
 }
 
-const MalFallback = () => {
-    return (
-        <div className="flex flex-col items-start gap-4">
-            <Skeleton variant="text" className="-mb-1" width="100%" />
-            <Button size="small" variant="secondary" disabled={true}>
-                Endre målet
-            </Button>
-        </div>
-    );
-};
+const MalFallback = () => (
+    <div className="flex w-full flex-1 items-center">
+        <Skeleton variant="text" width="12rem" />
+    </div>
+);
 
 function erNyEndringIMal(maal: Mal, aktivitetsplanLestInfo: Lest, me: Me): boolean {
     if (!maal?.mal || !maal.dato) {
