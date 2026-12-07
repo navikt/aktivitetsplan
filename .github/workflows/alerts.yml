@@ -22,7 +22,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
       - name: deploy alerts to dev
-        uses: nais/deploy/actions/deploy@6fe576e10c7a325643bad96566bd6cb180a2f782
+        uses: nais/deploy/actions/deploy@366155d39100be89109902c3c86e9559320240c0
         env:
           CLUSTER: dev-gcp
           RESOURCE: alerts/alerts.yml
@@ -36,7 +36,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
       - name: deploy alerts to prod
-        uses: nais/deploy/actions/deploy@6fe576e10c7a325643bad96566bd6cb180a2f782
+        uses: nais/deploy/actions/deploy@366155d39100be89109902c3c86e9559320240c0
         env:
           CLUSTER: prod-gcp
           RESOURCE: alerts/alerts.yml
