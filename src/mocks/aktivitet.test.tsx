@@ -39,10 +39,16 @@ describe('Møtedeltakere i mockdata', () => {
         expect(aktivitet?.type).toBe(VeilarbAktivitetType.MOTE_TYPE);
         if (aktivitet?.type !== VeilarbAktivitetType.MOTE_TYPE) throw new Error('Forventet en møteaktivitet');
 
-        expect(aktivitet.motedeltakere).toHaveLength(4);
+        expect(aktivitet.motedeltakere).toHaveLength(6);
         expect(aktivitet.motedeltakere?.some((deltaker) => deltaker.roller.includes(MotedeltakerRolle.BRUKER))).toBe(
             true,
         );
+        expect(
+            aktivitet.motedeltakere?.some((deltaker) => deltaker.roller.includes(MotedeltakerRolle.JOBBSPESIALIST)),
+        ).toBe(true);
+        expect(
+            aktivitet.motedeltakere?.some((deltaker) => deltaker.roller.includes(MotedeltakerRolle.TILTAKSARRANGOR)),
+        ).toBe(true);
     });
 
     it('returnerer deltakerne ved oppretting, redigering og henting, slik at de vises på kortet', async () => {

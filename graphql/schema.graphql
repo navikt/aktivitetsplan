@@ -94,6 +94,8 @@ enum MotedeltakerRolle {
     MENTOR_FADDER
     VEILEDER
     TOLK
+    JOBBSPESIALIST
+    TILTAKSARRANGOR
     BRUKER
     ANNET
 }
