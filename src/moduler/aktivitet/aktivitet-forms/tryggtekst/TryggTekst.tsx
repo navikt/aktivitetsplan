@@ -48,7 +48,7 @@ const TryggTekst = ({ value }: { value: string }) => {
             <ExpansionCard.Header className="">
                 <div className="flex items-center space-x-4">
                     <KISymbol />
-                    <Heading size="small">Sjekk teksten med TryggTekst</Heading>
+                    <Heading level="2" size="small">Sjekk teksten med TryggTekst</Heading>
                 </div>
             </ExpansionCard.Header>
             <ExpansionCard.Content>

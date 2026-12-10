@@ -48,20 +48,22 @@ const VersjonerForAktivitet = () => {
         ));
     const versjonerInnslagUnderAccordion = (
         <ReadMore header="Vis mer">
-            {endringer.slice(MAX_SIZE).map((endring) => (
-                <EndringsLinje
-                    aktivitetsType={aktivitet.type}
-                    aktivitetId={aktivitetId}
-                    key={endring.tidspunkt}
-                    endring={endring}
-                    referatPublisertVersjon={referatPublisertVersjon}
-                />
-            ))}
+            <ul className="list-none p-0">
+                {endringer.slice(MAX_SIZE).map((endring) => (
+                    <EndringsLinje
+                        aktivitetsType={aktivitet.type}
+                        aktivitetId={aktivitetId}
+                        key={endring.tidspunkt}
+                        endring={endring}
+                        referatPublisertVersjon={referatPublisertVersjon}
+                    />
+                ))}
+            </ul>
         </ReadMore>
     );
     return (
         <section>
-            {versjonerInnslag}
+            <ul className="list-none p-0">{versjonerInnslag}</ul>
             {(historikk?.endringer?.length || 0) > MAX_SIZE ? versjonerInnslagUnderAccordion : null}
         </section>
     );

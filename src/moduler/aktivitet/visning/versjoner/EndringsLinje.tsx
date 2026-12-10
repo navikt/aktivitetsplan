@@ -74,7 +74,7 @@ export const EndringsLinje = ({
     );
 
     return (
-        <div className="pb-4">
+        <li className="pb-4">
             <b>{endretAv}</b> {endringsbeskrivelse}
             <BodyShort>{formaterDatoEllerTidSiden(endring.tidspunkt)}</BodyShort>
             {skalViseLenkeTilTidligereVersjon ? (
@@ -82,6 +82,6 @@ export const EndringsLinje = ({
                     <AkselLink as={'div'}>Se tidligere versjon av referatet</AkselLink>
                 </Link>
             ) : null}
-        </div>
+        </li>
     );
 };
