@@ -41,7 +41,7 @@ function DialogIkonMedUleste(props: DialogIkonMedUlesteProps) {
     return (
         <div>
             <svg
-                aria-label="Aktiviteten har uleste meldinger"
+                aria-label={`Aktiviteten har ${antallUleste} ${antallUleste === 1 ? 'ulest melding' : 'uleste meldinger'}`}
                 className={className}
                 xmlns="http://www.w3.org/2000/svg"
                 width="40"
@@ -62,7 +62,6 @@ function DialogIkonMedUleste(props: DialogIkonMedUlesteProps) {
                     {antallUleste}
                 </text>
             </svg>
-            <div className="sr-only">Aktiviteten har en dialog</div>
         </div>
     );
 }

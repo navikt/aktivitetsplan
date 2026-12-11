@@ -23,12 +23,12 @@ const SkjulEldreAktiviteterFraKolonne = (props: Props) => {
     const { aktivitetTekst } = props;
 
     const liste = aktiviteter.map((aktivitet, index) => (
-        <DragbartAktivitetskort
-            key={aktivitet.id}
-            aktivitet={aktivitet}
-            group={props.status}
-            index={props.startIndex + index}
-        />
+        <li key={aktivitet.id}>
+            <DragbartAktivitetskort
+                aktivitet={aktivitet}
+                group={props.status}
+                index={props.startIndex + index} />
+        </li>
     ));
 
     return (
@@ -39,7 +39,9 @@ const SkjulEldreAktiviteterFraKolonne = (props: Props) => {
             apneTekst={`Vis ${aktivitetTekst}`}
             lukkTekst={`Skjul ${aktivitetTekst}`}
         >
-            {liste}
+            <ul className="list-none p-0 m-0" aria-label={props.aktivitetTekst}>
+                {liste}
+            </ul>
         </InvertedLestMer>
     );
 };

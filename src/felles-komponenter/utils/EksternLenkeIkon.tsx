@@ -8,6 +8,7 @@ const EksternLenkeIkon = () => (
             viewBox="0 0 14 14"
             xmlns="http://www.w3.org/2000/svg"
             focusable="false"
+            aria-hidden="true"
         >
             <g id="ikon_external_link" fill="none" fillRule="evenodd" strokeLinecap="round">
                 <g id="LINE/interface/-external-link" transform="translate(2 2)" stroke="#0067C5">

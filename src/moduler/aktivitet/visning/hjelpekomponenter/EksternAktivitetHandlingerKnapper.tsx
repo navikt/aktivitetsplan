@@ -25,7 +25,7 @@ const EksternAktivitetHandlingerKnapper = ({ aktivitet }: Props) => {
 
                 return (
                     <LinkPanel key={index} href={handling.url}>
-                        <Heading size="small">{handling.tekst}</Heading>
+                        <Heading level="2" size="small">{handling.tekst}</Heading>
                         <BodyShort>{handling.subtekst}</BodyShort>
                     </LinkPanel>
                 );

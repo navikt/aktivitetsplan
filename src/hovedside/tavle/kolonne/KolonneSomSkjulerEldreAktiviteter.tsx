@@ -5,7 +5,7 @@ import DragbartAktivitetskort from '../../../moduler/aktivitet/aktivitet-kort/Dr
 import { splitIEldreOgNyereAktiviteter } from '../../../moduler/aktivitet/aktivitet-util';
 import type { TavleAktivitet } from '../Aktivitetskolonner';
 import DropTargetKolonne from './DropTargetKolonne';
-import KolonneHeader from './KolonneHeader';
+import KolonneHeader, { kolonneOverskriftId } from './KolonneHeader';
 import SkjulEldreAktiviteterFraKolonne from './SkjulEldreAktiviteterFraKolonne';
 
 interface Props {
@@ -21,7 +21,9 @@ const KolonneSomSkjulerEldreAktiviteter = ({ status, aktiviteter }: Props) => {
     const synligeAktiviteter = [...previewAktiviteter, ...nyereAktiviteter];
 
     const aktivitetsListe = synligeAktiviteter.map((aktivitet: AlleAktiviteter, index) => (
-        <DragbartAktivitetskort key={aktivitet.id} aktivitet={aktivitet} group={status} index={index} />
+        <li key={aktivitet.id}>
+            <DragbartAktivitetskort aktivitet={aktivitet} group={status} index={index} />
+        </li>
     ));
 
     const aktivitetTekst =
@@ -31,7 +33,11 @@ const KolonneSomSkjulerEldreAktiviteter = ({ status, aktiviteter }: Props) => {
         <DropTargetKolonne status={status}>
             <KolonneHeader status={status} />
             <div>
-                {aktivitetsListe}
+                {aktivitetsListe.length > 0 && (
+                    <ul className="list-none p-0 m-0" aria-labelledby={kolonneOverskriftId(status)}>
+                        {aktivitetsListe}
+                    </ul>
+                )}
                 <SkjulEldreAktiviteterFraKolonne
                     aktivitetTekst={aktivitetTekst}
                     aktiviteteterTilDatoMerEnnToManederSiden={eldreAktiviteter}
