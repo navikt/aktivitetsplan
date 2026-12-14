@@ -77,7 +77,6 @@ const MalForm = (props: Props) => {
             <Textarea
                 label="Mitt mål (obligatorisk)"
                 maxLength={500}
-                aria-label="Mitt mål"
                 {...register('mal')}
                 error={errors.mal && errors.mal.message}
                 value={malValue}

@@ -41,14 +41,14 @@ const TryggTekst = ({ value }: { value: string }) => {
 
     return (
         <ExpansionCard
-            aria-label="Sjekk for sensitive personopplysninger"
+            aria-labelledby="trygg-tekst-overskrift"
             className="bg-ax-bg-info-soft"
             onToggle={sjekkPersonopplysninger}
         >
             <ExpansionCard.Header className="">
                 <div className="flex items-center space-x-4">
                     <KISymbol />
-                    <Heading level="2" size="small">Sjekk teksten med TryggTekst</Heading>
+                    <Heading id="trygg-tekst-overskrift" level="2" size="small">Sjekk teksten med TryggTekst</Heading>
                 </div>
             </ExpansionCard.Header>
             <ExpansionCard.Content>

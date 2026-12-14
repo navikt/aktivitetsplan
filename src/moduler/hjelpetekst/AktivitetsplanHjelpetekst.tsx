@@ -20,12 +20,12 @@ const hjelpetekster: Record<AktivitetStatus, { tittel: string; innhold: string }
     FULLFORT: {
         tittel: 'Informasjon om statusen Fullført',
         innhold:
-            'Dra aktiviteter hit som du er ferdig med. Flytter du en aktivitet til "Fullført", blir den låst og kan ikke redigeres. Hvis du angrer, kan du legge til en ny aktivitet.',
+            'Dra aktiviteter hit som du er ferdig med, eller åpne aktiviteten og velg status der. Flytter du en aktivitet til "Fullført", blir den låst og kan ikke redigeres. Hvis du angrer, kan du legge til en ny aktivitet.',
     },
     AVBRUTT: {
         tittel: 'Informasjon om statusen Avbrutt',
         innhold:
-            'Dra aktiviteter hit som du avslutter eller ikke begynner på. Flytter du en aktivitet til "Avbrutt", blir den låst og kan ikke redigeres. Hvis du angrer, kan du legge til en ny aktivitet.',
+            'Dra aktiviteter hit som du avslutter eller ikke begynner på, eller åpne aktiviteten og velg status der. Flytter du en aktivitet til "Avbrutt", blir den låst og kan ikke redigeres. Hvis du angrer, kan du legge til en ny aktivitet.',
     },
 };
 
