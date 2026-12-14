@@ -23,7 +23,7 @@ const Hovedside = () => {
     });
 
     return (
-        <main id="main" className="hovedside">
+        <main id="maincontent" className="hovedside">
             <div className="flex items-center flex-col w-full h-full">
                 <HovedsideFeilmelding />
                 <InformasjonsHenting />

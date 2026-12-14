@@ -46,7 +46,7 @@ export const createRouterWithWrapper =
 
 const OnlyNavigasjonsLinjeSkeleton = () => {
     return (
-        <main id="main" className="hovedside">
+        <main id="maincontent" className="hovedside">
             <div className="flex items-center flex-col w-full h-full">
                 <div className="container flex flex-col gap-y-6">
                     <Navigasjonslinje />
