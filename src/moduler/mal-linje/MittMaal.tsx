@@ -15,12 +15,15 @@ import { InitialPageLoadResult } from '../../routing/loaders';
 import MalContent, { MalRedigerKnapp } from './MalContent';
 import { ReadWriteMode, selectReadWriteMode } from '../../utils/readOrWriteModeSlice';
 import { ChevronDownIcon, ChevronUpIcon, CompassIcon } from '@navikt/aksel-icons';
+import useSidetittel from '../../felles-komponenter/hooks/useSidetittel';
 
 function MittMaal() {
     const avhengigheter = useSelector(selectMalStatus, shallowEqual);
     const malData = useSelector(selectGjeldendeMal, shallowEqual);
     const mal: string | undefined = malData && malData.mal;
     const readOnly = useSelector(selectReadWriteMode, shallowEqual) == ReadWriteMode.READ;
+
+    useSidetittel("Mitt mål")
 
     const disabled = readOnly;
     const nyEndring =

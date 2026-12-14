@@ -24,6 +24,7 @@ import StillingAktivitetForm from '../aktivitet-forms/stilling/AktivitetStilling
 import { AktivitetFormValues } from '../rediger/EndreAktivitet';
 import { logModalLukket } from '../../../analytics/analytics';
 import { useErVeileder } from '../../../Provider';
+import useSidetittel from '../../../felles-komponenter/hooks/useSidetittel';
 
 const aktivitetHeadings = {
     mote: 'Møte med Nav',
@@ -89,6 +90,8 @@ const NyAktivitetForm = () => {
             });
         };
     };
+
+    useSidetittel(`Ny aktivitet: ${match?.params?.aktivitetType ? aktivitetHeadings[match.params.aktivitetType] : ''}}`)
 
     return (
         <Modal

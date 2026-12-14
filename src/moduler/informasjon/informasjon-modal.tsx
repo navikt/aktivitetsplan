@@ -17,6 +17,7 @@ import { useRoutes } from '../../routing/useRoutes';
 import { InnsynsrettPanel } from './innsynsrettPanel';
 import { useErVeileder } from '../../Provider';
 import { Lest } from '../../datatypes/lestTypes';
+import useSidetittel from '../../felles-komponenter/hooks/useSidetittel';
 
 export const INFORMASJON_MODAL_VERSJON = 'v1';
 
@@ -35,6 +36,8 @@ const InformasjonModal = ({ underOppfolging, lestInfo }: Props) => {
             Api.postLest(INFORMASJON_MODAL_VERSJON);
         }
     }, []);
+
+    useSidetittel('Hva er aktivitetsplanen?');
 
     return (
         <Modal

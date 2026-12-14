@@ -16,6 +16,7 @@ import DateRangePicker from '../../felles-komponenter/skjema/datovelger/DateRang
 import { selectValgtPeriode } from '../oppfolging-status/oppfolging-selector';
 import { DatoPeriode } from '../journalforing/journalforingFilter';
 import { toLocalISODateString } from '../../utils/dateUtils';
+import useSidetittel from '../../felles-komponenter/hooks/useSidetittel';
 
 const schema = z.object({
     inkluderDialoger: z.boolean(),
@@ -70,6 +71,8 @@ function PrintVerktoylinje({
     const inkluderDialogerValue = watch('inkluderDialoger');
     const fraDatoValue = watch('fraDato');
     const tilDatoValue = watch('tilDato');
+
+    useSidetittel("Skriv ut")
 
     useEffect(() => {
         setInkluderDialoger(inkluderDialogerValue);
