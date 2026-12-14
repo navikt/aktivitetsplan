@@ -57,6 +57,8 @@ const NyAktivitetForm = () => {
     const dirtyRef = useRef(false);
     useConfirmOnBeforeUnload(dirtyRef);
 
+    useSidetittel(`Ny aktivitet: ${match?.params?.aktivitetType ? aktivitetHeadings[match.params.aktivitetType] : ''}`);
+
     function onRequestClose() {
         const isItReallyDirty = dirtyRef.current;
         if (!isItReallyDirty || window.confirm(CONFIRM)) {
@@ -90,8 +92,6 @@ const NyAktivitetForm = () => {
             });
         };
     };
-
-    useSidetittel(`Ny aktivitet: ${match?.params?.aktivitetType ? aktivitetHeadings[match.params.aktivitetType] : ''}}`)
 
     return (
         <Modal
