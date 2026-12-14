@@ -143,6 +143,14 @@ export const mockTestAktiviteter: VeilarbAktivitet[] = [
                 navn: 'Test Tolk',
                 roller: [MotedeltakerRolle.TOLK],
             },
+            {
+                navn: 'Test Tolk',
+                roller: [MotedeltakerRolle.JOBBSPESIALIST],
+            },
+            {
+                navn: 'Test Tolk',
+                roller: [MotedeltakerRolle.TILTAKSARRANGOR],
+            },
         ],
         oppfolgingsperiodeId: 'a2aa22a2-2aa2-4e02-8cc2-d44ef605fa33',
     } as MoteAktivitet),

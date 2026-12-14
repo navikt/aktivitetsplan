@@ -85,6 +85,8 @@ export enum MotedeltakerRolle {
     VEILEDER = 'VEILEDER',
     TOLK = 'TOLK',
     BRUKER = 'BRUKER',
+    JOBBSPESIALIST = 'JOBBSPESIALIST',
+    TILTAKSARRANGOR = 'TILTAKSARRANGOR',
     ANNET = 'ANNET',
 }
 
@@ -94,6 +96,8 @@ export const motedeltakerRolleTekst: Record<MotedeltakerRolle, string> = {
     VEILEDER: 'Veileder',
     TOLK: 'Tolk',
     BRUKER: 'Bruker',
+    JOBBSPESIALIST: 'Jobbspesialist',
+    TILTAKSARRANGOR: 'Tiltaksarrangør',
     ANNET: 'Annet',
 };
 

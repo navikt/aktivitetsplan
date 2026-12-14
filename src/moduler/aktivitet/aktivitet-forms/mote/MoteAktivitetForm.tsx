@@ -38,48 +38,48 @@ const erDatoIDagEllerSenereEllerOpprinneligDato = (dato: Date, opprinneligDato?:
 
 const erMoteStartetFullfortEllerAvbrutt = (aktivitet?: MoteAktivitet) =>
     !!aktivitet &&
-    (erTidspunktPassert(aktivitet.fraDato) || [AktivitetStatus.FULLFOERT, AktivitetStatus.AVBRUTT].includes(aktivitet.status));
+    (erTidspunktPassert(aktivitet.fraDato) ||
+        [AktivitetStatus.FULLFOERT, AktivitetStatus.AVBRUTT].includes(aktivitet.status));
 
 const schema = (startTekst: string, opprinneligDato?: Date, aktivitet?: MoteAktivitet) =>
     z
         .object({
-            tittel: z.string().min(1, 'Du må fylle ut tema for møtet').max(100, 'Du må korte ned teksten til 100 tegn'),
+            tittel: z
+                .string()
+                .min(1, { error: 'Du må fylle ut tema for møtet' })
+                .max(100, { error: 'Du må korte ned teksten til 100 tegn' }),
             dato: z
                 .date({
-                    required_error: 'Dato må fylles ut',
-                    invalid_type_error: 'Ikke en gyldig dato',
+                    error: (issue) => (issue.input === undefined ? 'Dato må fylles ut' : 'Ikke en gyldig dato'),
                 })
-                .refine(
-                    (dato) => erDatoIDagEllerSenereEllerOpprinneligDato(dato, opprinneligDato),
-                    'Dato kan ikke være tilbake i tid',
-                ),
-            klokkeslett: z.string().min(1, 'Du må fylle ut klokkeslett'),
-            varighet: z.number({ invalid_type_error: 'Du må velge varighet' }), // Blir NaN på default value
-            kanal: z.nativeEnum(Kanal, {
-                errorMap: (issue) => {
-                    switch (issue.code) {
-                        case 'invalid_enum_value':
-                            return { message: 'Du må velge møteform' };
-                        default:
-                            return { message: 'Noe har gått galt' };
-                    }
-                },
+                .refine((dato) => erDatoIDagEllerSenereEllerOpprinneligDato(dato, opprinneligDato), {
+                    error: 'Dato kan ikke være tilbake i tid',
+                }),
+            klokkeslett: z.string().min(1, { error: 'Du må fylle ut klokkeslett' }),
+            varighet: z.number({ error: 'Du må velge varighet' }), // Blir NaN på default value
+            kanal: z.enum(Kanal, {
+                error: (issue) =>
+                    typeof issue.input === 'string' || (typeof issue.input === 'number' && !Number.isNaN(issue.input))
+                        ? 'Du må velge møteform'
+                        : 'Noe har gått galt',
             }),
             adresse: z
                 .string()
-                .min(1, 'Du må fylle ut møtested eller annen praktisk informasjon')
-                .max(255, 'Du må korte ned teksten til 255 tegn'),
+                .min(1, { error: 'Du må fylle ut møtested eller annen praktisk informasjon' })
+                .max(255, { error: 'Du må korte ned teksten til 255 tegn' }),
             beskrivelse: z
                 .string()
-                .min(1, 'Du må fylle ut hensikten med møtet')
-                .max(5000, 'Du må korte ned teksten til 5000 tegn')
-                .refine((val) => val.replace(startTekst, '').trim().length > 0, 'Du må fylle ut hensikten med møtet'),
-            forberedelser: z.string().max(500, 'Du må korte ned teksten til 500 tegn').optional(),
+                .min(1, { error: 'Du må fylle ut hensikten med møtet' })
+                .max(5000, { error: 'Du må korte ned teksten til 5000 tegn' })
+                .refine((val) => val.replace(startTekst, '').trim().length > 0, {
+                    error: 'Du må fylle ut hensikten med møtet',
+                }),
+            forberedelser: z.string().max(500, { error: 'Du må korte ned teksten til 500 tegn' }).optional(),
             deltakere: z
                 .array(
                     z.object({
                         navn: z.string().trim(),
-                        roller: z.array(z.nativeEnum(MotedeltakerRolle)),
+                        roller: z.array(z.enum(MotedeltakerRolle)),
                     }),
                 )
                 .superRefine((deltakere, ctx) => {
@@ -87,7 +87,7 @@ const schema = (startTekst: string, opprinneligDato?: Date, aktivitet?: MoteAkti
                         if (index === 0 || deltaker.navn || deltaker.roller.length > 0) {
                             if (!deltaker.navn) {
                                 ctx.addIssue({
-                                    code: z.ZodIssueCode.custom,
+                                    code: 'custom',
                                     path: [index, 'navn'],
                                     message:
                                         index === 0
@@ -97,7 +97,7 @@ const schema = (startTekst: string, opprinneligDato?: Date, aktivitet?: MoteAkti
                             }
                             if (deltaker.roller.length === 0) {
                                 ctx.addIssue({
-                                    code: z.ZodIssueCode.custom,
+                                    code: 'custom',
                                     path: [index, 'roller'],
                                     message: 'Du må velge minst én rolle for deltakeren',
                                 });
@@ -123,7 +123,7 @@ const schema = (startTekst: string, opprinneligDato?: Date, aktivitet?: MoteAkti
             endredeFelter.forEach(([felt, erEndret]) => {
                 if (erEndret) {
                     ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
+                        code: 'custom',
                         path: [felt],
                         message:
                             'Dette feltet kan ikke endres etter møtestart eller når møtet er fullført eller avbrutt.',
