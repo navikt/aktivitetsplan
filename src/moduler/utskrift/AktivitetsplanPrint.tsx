@@ -41,6 +41,7 @@ import { StatusErrorBoundry } from '../journalforing/StatusErrorBoundry';
 import { filterErAktivt } from '../filtrering/filter/filter-utils';
 import { velgPeriode } from '../filtrering/filter/valgt-periode-slice';
 import { OppfolgingsPeriodeId } from '../../datatypes/brandedTypes';
+import useSidetittel from '../../felles-komponenter/hooks/useSidetittel';
 
 const STEP_VELG_PLAN = 'VELG_PLAN';
 const STEP_UTSKRIFT = 'UTSKRIFT';
@@ -87,6 +88,8 @@ const AktivitetsplanPrint = () => {
     ];
 
     const dispatch = useAppDispatch();
+
+    useSidetittel('Skriv ut');
 
     useEffect(() => {
         if (oppfolgingsperiodeId) {
