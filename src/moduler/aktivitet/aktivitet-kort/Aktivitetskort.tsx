@@ -63,6 +63,7 @@ const Aktivitetskort = (props: Props) => {
             ref={ref}
             key={id}
             role="link"
+            aria-roledescription="Flyttbar lenke"
             id={`/${prefixAktivtetskortId(aktivitet)}`}
             className={classNames('rounded-md bg-ax-bg-default', styles.aktivitetskort, className, {
                 [styles.sistVist]: aktivitetBleVistSist,

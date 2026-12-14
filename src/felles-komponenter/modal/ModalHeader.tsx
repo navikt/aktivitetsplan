@@ -20,7 +20,7 @@ const ModalHeader = (props: Props) => {
         <div className={classNames('flex space-x-2', className)} {...rest}>
             {aktivitetErLaast ? (
                 <div className="flex items-center">
-                    <PadlockLockedIcon fontSize="1.5rem" />
+                    <PadlockLockedIcon fontSize="1.5rem" aria-hidden />
                     <span aria-live="assertive" className="sr-only">
                         {aktivitetErLaast ? 'Denne aktiviteten kan ikke redigeres.' : ''}
                     </span>

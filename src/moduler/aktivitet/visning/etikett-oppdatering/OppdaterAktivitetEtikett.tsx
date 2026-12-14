@@ -59,7 +59,7 @@ const OppdaterAktivitetEtikett = (props: Props) => {
 
     return (
         <EndreLinje
-            icon={<BriefcaseIcon fontSize="1.5rem" />}
+            icon={<BriefcaseIcon fontSize="1.5rem" aria-hidden />}
             onClick={() => {
                 if (open) {
                     setFormIsDirty('etikett', false);

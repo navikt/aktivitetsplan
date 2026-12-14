@@ -108,7 +108,7 @@ const OppdaterSoknadsstatus = (props: Props) => {
 
     return (
         <EndreLinje
-            icon={<PersonRectangleIcon fontSize="1.5rem" />}
+            icon={<PersonRectangleIcon fontSize="1.5rem" aria-hidden />}
             onClick={() => {
                 if (open) {
                     setFormIsDirty('soknadsstatus', false);

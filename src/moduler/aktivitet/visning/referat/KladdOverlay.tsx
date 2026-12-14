@@ -69,12 +69,12 @@ export const KladdOverlay = ({
                         </div>
                         <div className="flex gap-2 mt-4">
                             <div className="flex-1">
-                                <Button onClick={onBeholdLagret} icon={<FloppydiskIcon />}>
+                                <Button onClick={onBeholdLagret} icon={<FloppydiskIcon aria-hidden />}>
                                     Behold lagret
                                 </Button>
                             </div>
                             <div className="flex-1">
-                                <Button onClick={onBeholdKladd} icon={<PencilIcon />}>
+                                <Button onClick={onBeholdKladd} icon={<PencilIcon aria-hidden />}>
                                     Behold kladd
                                 </Button>
                             </div>
