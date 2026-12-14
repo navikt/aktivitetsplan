@@ -20,7 +20,7 @@ import { MOTE_TYPE } from '../../../../constant';
 import rootReducer from '../../../../store/rootReducer';
 import MoteAktivitetForm from './MoteAktivitetForm';
 import { expect, Mock } from 'vitest';
-import { Kanal } from '../../../../datatypes/aktivitetTypes';
+import { AktivitetStatus, Kanal } from '../../../../datatypes/aktivitetTypes';
 import { OppfolgingStatusResponse } from '../../../../api/veilarboppfolging';
 import { enMoteAktivitet } from '../../../../mocks/fixtures/moteAktivitetFixtures';
 import { MotedeltakerRolle, VeilarbAktivitetType } from '../../../../datatypes/internAktivitetTypes';
@@ -236,8 +236,6 @@ describe('MoteAktivitetForm', () => {
         );
         expect(screen.getByLabelText('Bruker')).toHaveValue('Test Bruker');
         expect(screen.queryByLabelText('Deltakers navn')).not.toBeInTheDocument();
-        fillForm();
-        await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
         await user.clear(screen.getByRole('textbox', { name: 'Veileder' }));
         await user.type(screen.getByRole('textbox', { name: 'Veileder' }), 'Endret Veileder');
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
@@ -309,41 +307,51 @@ describe('MoteAktivitetForm', () => {
         expect(screen.queryByText('Feiloppsummering')).toBeNull();
     });
 
-    it('Skal kunne legge til deltakere på et tidligere møte uten å endre møtetidspunktet', async () => {
-        const user = userEvent.setup();
-        const onSubmit = vi.fn(() => Promise.resolve());
-        const fraDato = subYears(new Date(), 1);
-        fraDato.setHours(12, 0, 0, 0);
-        const aktivitet = enMoteAktivitet({
-            fraDato: fraDato.toISOString(),
-            tilDato: addMinutes(fraDato, 45).toISOString(),
-        });
-        mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} aktivitet={aktivitet} />);
+    it.each(['forberedelser', '', undefined])(
+        'Skal kunne legge til deltakere på et tidligere møte med forberedelser %s uten å endre møtetidspunktet',
+        async (forberedelser) => {
+            const user = userEvent.setup();
+            const onSubmit = vi.fn(() => Promise.resolve());
+            const fraDato = subYears(new Date(), 1);
+            fraDato.setHours(12, 0, 0, 0);
+            const aktivitet = enMoteAktivitet({
+                fraDato: fraDato.toISOString(),
+                tilDato: addMinutes(fraDato, 45).toISOString(),
+                forberedelser,
+            });
+            mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} aktivitet={aktivitet} />);
 
-        await user.click(screen.getByRole('button', { name: 'Legg til flere deltakere' }));
-        await user.type(screen.getByLabelText('Deltakers navn'), 'Ny Deltaker');
-        await user.click(screen.getByRole('combobox', { name: 'Deltakers rolle' }));
-        await user.click(screen.getByRole('option', { name: 'Arbeidsgiver' }));
-        await user.keyboard('{Escape}');
-        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+            expect(screen.getByRole('heading', { name: 'Møtetidspunkt passert' })).toBeVisible();
+            expect(screen.getByText('Bare deltakere kan endres etter møtetidspunkt er passert.')).toBeVisible();
+            await user.click(screen.getByRole('button', { name: 'Legg til flere deltakere' }));
+            await user.type(screen.getByLabelText('Deltakers navn'), 'Ny Deltaker');
+            await user.click(screen.getByRole('combobox', { name: 'Deltakers rolle' }));
+            await user.click(screen.getByRole('option', { name: 'Arbeidsgiver' }));
+            await user.keyboard('{Escape}');
+            await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
-        expect(onSubmit).toHaveBeenCalledWith(
-            expect.objectContaining({
-                fraDato: aktivitet.fraDato,
-                tilDato: aktivitet.tilDato,
-                motedeltakere: [
-                    { navn: 'Test Bruker', roller: [MotedeltakerRolle.BRUKER] },
-                    { navn: 'Test Veileder', roller: [MotedeltakerRolle.VEILEDER] },
-                    { navn: 'Ny Deltaker', roller: [MotedeltakerRolle.ARBEIDSGIVER] },
-                ],
-            }),
-        );
-    });
+            expect(onSubmit).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    tittel: aktivitet.tittel,
+                    kanal: aktivitet.kanal,
+                    beskrivelse: aktivitet.beskrivelse,
+                    forberedelser: aktivitet.forberedelser,
+                    adresse: aktivitet.adresse,
+                    fraDato: aktivitet.fraDato,
+                    tilDato: aktivitet.tilDato,
+                    motedeltakere: [
+                        { navn: 'Test Bruker', roller: [MotedeltakerRolle.BRUKER] },
+                        { navn: 'Test Veileder', roller: [MotedeltakerRolle.VEILEDER] },
+                        { navn: 'Ny Deltaker', roller: [MotedeltakerRolle.ARBEIDSGIVER] },
+                    ],
+                }),
+            );
+        },
+    );
 
     it.each([
         ['nye møter', undefined],
         ['fremtidige møter', addDays(new Date(), 1)],
-        ['tidligere møter', subYears(new Date(), 2)],
     ])('Skal avvise en ny dato i fortiden for %s', async (_, opprinneligDato) => {
         const onSubmit = vi.fn(() => Promise.resolve());
         const aktivitet = opprinneligDato
@@ -472,13 +480,13 @@ describe('MoteAktivitetForm', () => {
         );
     });
 
-    it('Skal ikke være disablede felter ved endring av avtalt aktivitet', () => {
+    it('Skal ikke være disablede felter ved endring av fremtidig avtalt aktivitet', () => {
         const aktivitet = {
             ...enMoteAktivitet(),
             tittel: 'Dette er en test',
             opprettetDato: '2019-08-31T05:00:00.000Z',
-            fraDato: '2019-08-31T05:00:00.000Z',
-            tilDato: '2019-08-31T06:00:00.000Z',
+            fraDato: addDays(new Date(), 1).toISOString(),
+            tilDato: addMinutes(addDays(new Date(), 1), 60).toISOString(),
             adresse: 'Slottet',
             type: VeilarbAktivitetType.MOTE_TYPE as const,
             avtalt: true,
@@ -487,16 +495,97 @@ describe('MoteAktivitetForm', () => {
             <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} aktivitet={aktivitet} />,
         );
 
-        expect(screen.getByLabelText<HTMLInputElement>('Tema for møtet (obligatorisk)').disabled).not.toBeTruthy();
-        expect(screen.getByLabelText<HTMLInputElement>('Dato (obligatorisk)').disabled).not.toBeTruthy();
-        expect(screen.getByLabelText<HTMLInputElement>('Klokkeslett (obligatorisk)').disabled).not.toBeTruthy();
-        expect(screen.getByLabelText<HTMLInputElement>('Varighet (obligatorisk)').disabled).not.toBeTruthy();
-        expect(screen.getByLabelText<HTMLInputElement>('Møteform (obligatorisk)').disabled).not.toBeTruthy();
+        expect(screen.queryByRole('heading', { name: 'Møtetidspunkt passert' })).not.toBeInTheDocument();
+        expect(screen.getByLabelText('Tema for møtet (obligatorisk)')).not.toBeDisabled();
+        expect(screen.getByLabelText('Dato (obligatorisk)')).not.toBeDisabled();
+        expect(screen.getByLabelText('Klokkeslett (obligatorisk)')).not.toBeDisabled();
+        expect(screen.getByLabelText('Varighet (obligatorisk)')).not.toBeDisabled();
+        expect(screen.getByLabelText('Møteform (obligatorisk)')).not.toBeDisabled();
+        expect(screen.getByLabelText('Møtested eller annen praktisk informasjon (obligatorisk)')).not.toBeDisabled();
+        expect(screen.getByLabelText('Hensikt med møtet (obligatorisk)')).not.toBeDisabled();
+        expect(screen.getByLabelText('Forberedelser til møtet (valgfri)')).not.toBeDisabled();
+    });
+
+    it.each([
+        ['møtet har startet', AktivitetStatus.PLANLAGT, -30],
+        ['møtet er fullført', AktivitetStatus.FULLFOERT, 60],
+        ['møtet er avbrutt', AktivitetStatus.AVBRUTT, 60],
+    ])('Skal bare tillate deltakerendringer når %s', async (_, status, minutterTilStart) => {
+        const user = userEvent.setup();
+        const onSubmit = vi.fn(() => Promise.resolve());
+        const fraDato = addMinutes(new Date(), minutterTilStart);
+        const aktivitet = enMoteAktivitet({
+            status,
+            fraDato: fraDato.toISOString(),
+            tilDato: addMinutes(fraDato, 60).toISOString(),
+        });
+        mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} aktivitet={aktivitet} />);
+
+        for (const label of [
+            'Tema for møtet (obligatorisk)',
+            'Dato (obligatorisk)',
+            'Klokkeslett (obligatorisk)',
+            'Varighet (obligatorisk)',
+            'Møteform (obligatorisk)',
+            'Møtested eller annen praktisk informasjon (obligatorisk)',
+            'Hensikt med møtet (obligatorisk)',
+            'Forberedelser til møtet (valgfri)',
+        ]) {
+            expect(screen.getByLabelText(label)).toBeDisabled();
+            expect(screen.getByLabelText(label)).toHaveAttribute('disabled');
+        }
+        expect(screen.getByRole('textbox', { name: 'Veileder' })).not.toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Legg til flere deltakere' })).not.toBeDisabled();
+
+        await user.clear(screen.getByRole('textbox', { name: 'Veileder' }));
+        await user.type(screen.getByRole('textbox', { name: 'Veileder' }), 'Endret Veileder');
+        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                tittel: aktivitet.tittel,
+                kanal: aktivitet.kanal,
+                beskrivelse: aktivitet.beskrivelse,
+                forberedelser: aktivitet.forberedelser,
+                adresse: aktivitet.adresse,
+                fraDato: aktivitet.fraDato,
+                tilDato: aktivitet.tilDato,
+                status: aktivitet.status,
+                avtalt: aktivitet.avtalt,
+                motedeltakere: [
+                    { navn: 'Test Bruker', roller: [MotedeltakerRolle.BRUKER] },
+                    { navn: 'Endret Veileder', roller: [MotedeltakerRolle.VEILEDER] },
+                ],
+            }),
+        );
+    });
+
+    it.each([
+        ['Dato (obligatorisk)', format(addDays(new Date(), 1), 'dd.MM.yyyy')],
+        ['Klokkeslett (obligatorisk)', '23:59'],
+        ['Varighet (obligatorisk)', '90'],
+        ['Tema for møtet (obligatorisk)', 'Endret tema'],
+        ['Forberedelser til møtet (valgfri)', 'Endrede forberedelser'],
+    ])('Skal avvise endringer i %s for et låst møte', async (label, value) => {
+        const onSubmit = vi.fn(() => Promise.resolve());
+        const fraDato = subYears(new Date(), 1);
+        fraDato.setHours(12, 0, 0, 0);
+        const aktivitet = enMoteAktivitet({
+            fraDato: fraDato.toISOString(),
+            tilDato: addMinutes(fraDato, 60).toISOString(),
+        });
+        mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} aktivitet={aktivitet} />);
+
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Lagre' }));
+        });
+
+        expect(onSubmit).not.toHaveBeenCalled();
         expect(
-            screen.getByLabelText<HTMLInputElement>('Møtested eller annen praktisk informasjon (obligatorisk)')
-                .disabled,
-        ).not.toBeTruthy();
-        expect(screen.getByLabelText<HTMLInputElement>('Hensikt med møtet (obligatorisk)').disabled).not.toBeTruthy();
-        expect(screen.getByLabelText<HTMLInputElement>('Forberedelser til møtet (valgfri)').disabled).not.toBeTruthy();
+            screen.getByRole('link', {
+                name: 'Dette feltet kan ikke endres etter møtestart eller når møtet er fullført eller avbrutt.',
+            }),
+        ).toBeInTheDocument();
     });
 });
