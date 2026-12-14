@@ -62,6 +62,7 @@ const Aktivitetskort = (props: Props) => {
         <Link
             ref={ref}
             key={id}
+            role="link"
             id={`/${prefixAktivtetskortId(aktivitet)}`}
             className={classNames('rounded-md bg-ax-bg-default', styles.aktivitetskort, className, {
                 [styles.sistVist]: aktivitetBleVistSist,
