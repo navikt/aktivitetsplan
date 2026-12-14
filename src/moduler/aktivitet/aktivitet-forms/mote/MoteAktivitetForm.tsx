@@ -291,7 +291,7 @@ const MoteAktivitetForm = (props: Props) => {
                                 <InfoCard.Title>Møtetidspunkt passert</InfoCard.Title>
                             </InfoCard.Header>
                             <InfoCard.Content>
-                                Bare deltakere kan endres etter møtetidspunkt er passert.
+                                Bare deltakere kan endres etter at møtetidspunktet er passert.
                             </InfoCard.Content>
                         </InfoCard>
                     )}

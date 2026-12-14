@@ -322,7 +322,7 @@ describe('MoteAktivitetForm', () => {
             mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} aktivitet={aktivitet} />);
 
             expect(screen.getByRole('heading', { name: 'Møtetidspunkt passert' })).toBeVisible();
-            expect(screen.getByText('Bare deltakere kan endres etter møtetidspunkt er passert.')).toBeVisible();
+            expect(screen.getByText('Bare deltakere kan endres etter at møtetidspunktet er passert.')).toBeVisible();
             await user.click(screen.getByRole('button', { name: 'Legg til flere deltakere' }));
             await user.type(screen.getByLabelText('Deltakers navn'), 'Ny Deltaker');
             await user.click(screen.getByRole('combobox', { name: 'Deltakers rolle' }));
