@@ -23,8 +23,6 @@ function MittMaal() {
     const mal: string | undefined = malData && malData.mal;
     const readOnly = useSelector(selectReadWriteMode, shallowEqual) == ReadWriteMode.READ;
 
-    useSidetittel("Mitt mål")
-
     const disabled = readOnly;
     const nyEndring =
         erNyEndringIMal(
