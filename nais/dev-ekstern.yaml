@@ -6,7 +6,7 @@ metadata:
   labels:
     team: dab
 spec:
-  image: europe-north1-docker.pkg.dev/nais-management-233d/poao/poao-frontend:2026.12.14_08.12-b0c61348e784
+  image: europe-north1-docker.pkg.dev/nais-management-233d/poao/poao-frontend:TEST_2026.12.15_10.01-5e629a105ce7
   port: 8080
   liveness:
     path: /internal/isAlive
