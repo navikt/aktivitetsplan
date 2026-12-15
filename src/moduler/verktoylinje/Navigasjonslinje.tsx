@@ -60,7 +60,7 @@ function Navigasjonslinje() {
                         Aktivitetsplan
                     </Heading>
                 </div>
-                <div className="flex gap-y-2 gap-x-8 flex-col sm:flex-row">
+                <nav className="flex gap-y-2 gap-x-8 flex-col sm:flex-row">
                     {!erVeileder ? (
                         <>
                             <Link href={MINSIDE_URL}>Min side</Link>
@@ -96,7 +96,7 @@ function Navigasjonslinje() {
                               </ReactRouterLink>
                           )
                         : null}
-                </div>
+                </nav>
             </div>
         </div>
     );

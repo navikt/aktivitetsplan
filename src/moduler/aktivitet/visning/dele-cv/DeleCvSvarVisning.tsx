@@ -26,7 +26,7 @@ export const DeleCvSvarVisning = ({ cvKanDelesData }: Props) => {
 
     return (
         <div className="p-4 bg-ax-bg-neutral-soft border border-ax-border-neutral rounded-md">
-            <Heading size="medium" className="mb-4">
+            <Heading size="medium" level="3" className="mb-4">
                 {cvKanDeles ? 'Du svarte at du er interessert' : 'Du svarte at du ikke er interessert'}
             </Heading>
             <BodyShort>{svarTekst}</BodyShort>

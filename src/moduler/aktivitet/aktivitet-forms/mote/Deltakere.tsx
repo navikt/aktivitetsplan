@@ -11,10 +11,7 @@ import {
 import React, { useState } from 'react';
 import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
 
-import {
-    MotedeltakerRolle,
-    motedeltakerRoller,
-} from '../../../../datatypes/internAktivitetTypes';
+import { motedeltakerRoller } from '../../../../datatypes/internAktivitetTypes';
 import type { MoteAktivitetFormValuesInner } from './MoteAktivitetForm';
 import { useErVeileder } from '../../../../Provider';
 import { UNSAFE_Combobox as Combobox } from '@navikt/ds-react';
@@ -28,13 +25,11 @@ const Deltakere = ({ brukerNavn }: Props) => {
     const {
         control,
         register,
-        watch,
         setFocus,
         formState: { errors },
     } = useFormContext<MoteAktivitetFormValuesInner>();
     const { fields, append, remove } = useFieldArray({ control, name: 'deltakere' });
     const [status, setStatus] = useState('');
-    const deltakere = watch('deltakere');
 
     return (
         <Fieldset legend="Deltakere">
@@ -52,7 +47,6 @@ const Deltakere = ({ brukerNavn }: Props) => {
                     const navnId = `deltaker-navn-${field.id}`;
                     const rolleId = `deltakere.${index}.roller`;
                     const erVeileder = index === 0;
-                    const erTolk = deltakere[index]?.roller.includes(MotedeltakerRolle.TOLK);
                     return (
                         <HGrid
                             key={field.id}
@@ -73,7 +67,6 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                     }
                                     {...register(`deltakere.${index}.navn`)}
                                     error={errors.deltakere?.[index]?.navn?.message}
-                                    aria-describedby={erTolk ? `${navnId}-info` : undefined}
                                 />
                             </div>
                             {!erVeileder && (

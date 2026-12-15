@@ -9,12 +9,14 @@ interface Props {
     status: AktivitetStatus;
 }
 
+export const kolonneOverskriftId = (status: AktivitetStatus) => `kolonne-overskrift-${status}`;
+
 const KolonneHeader = (props: Props) => {
     const { status } = props;
 
     return (
         <div className="flex justify-between pb-2">
-            <Heading className="text-left" level="2" size="small">
+            <Heading id={kolonneOverskriftId(status)} className="text-left" level="2" size="small">
                 {aktivitetStatusMap[status]}
             </Heading>
             <AktivitetsplanHjelpetekst status={status} />

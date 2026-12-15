@@ -8,7 +8,6 @@ import { AlleAktiviteter, isVeilarbAktivitet } from '../../../datatypes/aktivite
 import { VeilarbAktivitetType } from '../../../datatypes/internAktivitetTypes';
 import useAppDispatch from '../../../felles-komponenter/hooks/useAppDispatch';
 import { useRoutes } from '../../../routing/useRoutes';
-import { getAktivitetType } from '../../../utils/textMappers';
 import { selectIdentitetData } from '../../identitet/identitet-selector';
 import { selectLestAktivitetsplan, selectLestStatus } from '../../lest/lest-selector';
 import { erNyEndringIAktivitet } from '../aktivitet-util';
@@ -58,20 +57,18 @@ const Aktivitetskort = (props: Props) => {
     const { aktivitetRoute } = useRoutes();
     const headerId = `aktivitetskort__header__${id}`;
     const datoId = `aktivitetskort__dato__${id}`;
-    const ariaLabel = `${getAktivitetType(aktivitet)}: ${aktivitet.tittel}`;
 
     return (
         <Link
             ref={ref}
-            role="link"
             key={id}
+            role='link'
             id={`/${prefixAktivtetskortId(aktivitet)}`}
             className={classNames('rounded-md bg-ax-bg-default', styles.aktivitetskort, className, {
                 [styles.sistVist]: aktivitetBleVistSist,
                 'border border-ax-border-neutral': !aktivitetBleVistSist,
             })}
             to={aktivitetRoute(id)}
-            aria-label={ariaLabel}
             onClick={() => dispatch(settAktivitetSomVist(aktivitet))}
         >
             <article>

@@ -1,4 +1,4 @@
-import { Alert, Heading } from '@navikt/ds-react';
+import { Heading, InlineMessage } from '@navikt/ds-react';
 import React from 'react';
 
 import { AktivitetStatus, Livslopsstatus } from '../../../../datatypes/aktivitetTypes';
@@ -44,12 +44,12 @@ export const DeleCVAvbruttVisning = (props: Props) => {
 
     return (
         <div className="p-4 bg-ax-bg-neutral-soft border border-ax-border-neutral rounded-md">
-            <Heading size="medium" className="mb-4">
+            <Heading size="medium" level="3" className="mb-4">
                 {overskrift}
             </Heading>
-            <Alert variant="info" inline>
+            <InlineMessage status="info">
                 {tekst}
-            </Alert>
+            </InlineMessage>
         </div>
     );
 };

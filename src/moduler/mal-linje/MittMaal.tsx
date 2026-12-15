@@ -1,4 +1,4 @@
-import { Alert, Button, Skeleton } from '@navikt/ds-react';
+import { Button, LocalAlert, Skeleton } from '@navikt/ds-react';
 import classNames from 'classnames';
 import { isAfter, parseISO } from 'date-fns';
 import React, { Suspense, useState } from 'react';
@@ -34,7 +34,7 @@ function MittMaal() {
     const { mal: malPromise } = useRouteLoaderData('root') as InitialPageLoadResult;
     const [erUtvidet, setErUtvidet] = useState(false);
     const [kanUtvides, setKanUtvides] = useState(false);
-    if (noeHarFeilet) return <Alert variant={'error'}>Kunne ikke hente mål</Alert>;
+    if (noeHarFeilet) return <LocalAlert status={'error'}>Kunne ikke hente mål</LocalAlert>;
     return (
         <div
             className={classNames(
@@ -48,7 +48,7 @@ function MittMaal() {
             onClick={() => kanUtvides && setErUtvidet((utvidet) => !utvidet)}
         >
             <div className="flex shrink-0 items-center gap-1 pt-1.5">
-                <NotifikasjonMarkering visible={nyEndring} />
+                <NotifikasjonMarkering visible={nyEndring} label="Mitt mål er endret" />
                 <CompassIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
             </div>
 

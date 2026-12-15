@@ -107,14 +107,14 @@ function PrintVerktoylinje({
                 ) : null}
                 <div className="self-start flex flex-row gap-4 items-center">
                     <Filter />
-                    <Button icon={<ArrowCirclepathIcon />} onClick={oppdaterForhaandsvistPdf}>
+                    <Button icon={<ArrowCirclepathIcon aria-hidden />} onClick={oppdaterForhaandsvistPdf}>
                         Oppdater visning
                     </Button>
                 </div>
                 <div className="self-start flex flex-row items-center gap-4">
                     {kanSkriveUt ? (
                         <Button
-                            icon={<PrinterSmallIcon />}
+                            icon={<PrinterSmallIcon aria-hidden />}
                             onClick={() => {
                                 skrivUt();
                                 loggEvent(TRYK_PRINT);
@@ -128,7 +128,7 @@ function PrintVerktoylinje({
                     ) : null}
                     {kanSendeTilBruker && (
                         <Button
-                            icon={<EnvelopeOpenIcon />}
+                            icon={<EnvelopeOpenIcon aria-hidden />}
                             onClick={() => {
                                 sendTilBruker();
                                 logKlikkKnapp('Journalfør og send til bruker');

@@ -20,6 +20,7 @@ import { useRoutes } from '../../routing/useRoutes';
 import { ReadWriteMode, selectReadWriteMode } from '../../utils/readOrWriteModeSlice';
 import Kolonne from './kolonne/Kolonne';
 import KolonneSomSkjulerEldreAktiviteter from './kolonne/KolonneSomSkjulerEldreAktiviteter';
+import { medNorskTilgjengelighet } from './norskTilgjengelighet';
 import Tavle from './Tavle';
 import { aktivitetDropTargetStatus, erDroppbar } from './tavleUtils';
 import { Tavleadvarsel } from './Tavleadvarsel';
@@ -152,6 +153,7 @@ export default function Aktivitetskolonner({
 
     return (
         <DragDropProvider<AktivitetskortDragData>
+            plugins={medNorskTilgjengelighet}
             {...options}
             onDragOver={({ operation }) => {
                 const source = operation.source;

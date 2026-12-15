@@ -45,7 +45,6 @@ const PeriodeFilter = () => {
             <Select
                 className="w-full sm:w-64"
                 hideLabel
-                autoComplete="on"
                 defaultValue={nyestePeriode?.id}
                 label="Periode"
                 value={valgtPeriodeId || undefined}

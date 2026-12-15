@@ -341,7 +341,7 @@ describe('Aktivitetskort — tillegg og etiketter', () => {
             ],
         };
         renderKort(baseEgenAktivitet, { store: lagStoreWithDialog([dialog]) });
-        expect(await screen.findByRole('img', { name: /aktiviteten har uleste meldinger/i })).toBeInTheDocument();
+        expect(await screen.findByRole('img', { name: /aktiviteten har 1 ulest melding/i })).toBeInTheDocument();
     });
 
     it('should show ekstern etikett "Søkt inn på tiltaket" for EKSTERN_AKTIVITET_TYPE', async () => {
@@ -386,8 +386,7 @@ describe('Aktivitetskort — endring-markering', () => {
         };
         const store = lagStoreWithLest(gammeltLest, 'bruker1');
         renderKort(aktivitet, { store, erVeileder: false });
-        // NotifikasjonMarkering renders an SVG with title "Ulest aktivitet"
-        expect(await screen.findByTitle('Ulest aktivitet')).toBeInTheDocument();
+        expect(await screen.findByRole('img', { name: 'Ulest aktivitet' })).toBeInTheDocument();
     });
 
     it('should NOT show new-change indicator when the current user made the last change', async () => {
@@ -400,6 +399,6 @@ describe('Aktivitetskort — endring-markering', () => {
         };
         const store = lagStoreWithLest(gammeltLest, 'bruker1');
         renderKort(aktivitet, { store, erVeileder: false });
-        expect(screen.queryByTitle('Ulest aktivitet')).toBeNull();
+        expect(screen.queryByRole('img', { name: 'Ulest aktivitet' })).toBeNull();
     });
 });

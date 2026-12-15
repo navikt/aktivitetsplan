@@ -8,14 +8,14 @@ import { ErVeilederContext, FnrOgEnhetContext } from '../../Provider';
 import { aktivPeriodeId } from '../../mocks/data/oppfolging';
 import { gitt } from '../../testUtils/store/mockStoreBuilder';
 
-const AktivitetsvisningModalWrapped = (props: { store: any }) => (
+const AktivitetsvisningModalWrapped = (props: { store: any; erVeileder?: boolean }) => (
     <div id={'app'}>
         <MemoryRouter initialEntries={[`/utskrift/${aktivPeriodeId}`]}>
             <Routes>
                 <Route
                     path={`/utskrift/:oppfolgingsperiodeId`}
                     element={
-                        <ErVeilederContext.Provider value={true}>
+                        <ErVeilederContext.Provider value={props.erVeileder ?? true}>
                             <FnrOgEnhetContext.Provider value={{ aktivEnhet: '2121', fnr: '1231231231' }}>
                                 <Provider store={props.store}>
                                     <AktivitetsplanPrint />
