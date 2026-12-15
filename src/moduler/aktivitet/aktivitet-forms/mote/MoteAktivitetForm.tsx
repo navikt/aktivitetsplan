@@ -30,8 +30,10 @@ import { useSelector } from 'react-redux';
 import { selectVeilederNavn } from '../../../veileder/veileder-selector';
 import { selectBrukerFulltNavn } from '../../aktivitet-slice';
 import Deltakere from './Deltakere';
+import Veiledere from './Veiledere';
+import { delOppMotedeltakere, deltakereSchema, samleMotedeltakere, veiledereSchema } from './motedeltakere';
 
-const schema = (startTekst: string) =>
+const schema = (startTekst: string, erMotedeltakereEnabled: boolean) =>
     z.object({
         tittel: z.string().min(1, 'Du må fylle ut tema for møtet').max(100, 'Du må korte ned teksten til 100 tegn'),
         dato: z
@@ -51,36 +53,8 @@ const schema = (startTekst: string) =>
             .max(5000, 'Du må korte ned teksten til 5000 tegn')
             .refine((val) => val.replace(startTekst, '').trim().length > 0, 'Du må fylle ut hensikten med møtet'),
         forberedelser: z.string().max(500, 'Du må korte ned teksten til 500 tegn').optional(),
-        deltakere: z
-            .array(
-                z.object({
-                    navn: z.string().trim(),
-                    roller: z.array(z.nativeEnum(MotedeltakerRolle)),
-                }),
-            )
-            .superRefine((deltakere, ctx) => {
-                deltakere.forEach((deltaker, index) => {
-                    if (index === 0 || deltaker.navn || deltaker.roller.length > 0) {
-                        if (!deltaker.navn) {
-                            ctx.addIssue({
-                                code: z.ZodIssueCode.custom,
-                                path: [index, 'navn'],
-                                message:
-                                    index === 0
-                                        ? 'Du må fylle ut navn på veilederen'
-                                        : 'Du må fylle ut navn på deltakeren',
-                            });
-                        }
-                        if (deltaker.roller.length === 0) {
-                            ctx.addIssue({
-                                code: z.ZodIssueCode.custom,
-                                path: [index, 'roller'],
-                                message: 'Du må velge minst én rolle for deltakeren',
-                            });
-                        }
-                    }
-                });
-            }),
+        veiledere: veiledereSchema(erMotedeltakereEnabled),
+        deltakere: deltakereSchema(erMotedeltakereEnabled),
     });
 
 const varighet = [
@@ -115,7 +89,7 @@ export type MoteAktivitetFormValuesOuter = {
     tilDato: string;
     status: string | undefined;
     avtalt: boolean;
-    motedeltakere: Motedeltaker[];
+    motedeltakere: Motedeltaker[] | null | undefined;
 };
 
 interface Props {
@@ -140,14 +114,6 @@ const MoteAktivitetForm = (props: Props) => {
     /* Bruker useMemo fordi dateOrUndefined lager en ny verdi hver render så datepicker kan tro at defaultValue
     endrer seg mellom renders selvom det er samme dato */
     const defaultValues: Partial<MoteAktivitetFormValuesInner> = useMemo(() => {
-        const deltakere = (aktivitet?.motedeltakere ?? []).filter(
-            (deltaker) => !deltaker.roller.includes(MotedeltakerRolle.BRUKER),
-        );
-        const veilederIndex = deltakere.findIndex((deltaker) => deltaker.roller.includes(MotedeltakerRolle.VEILEDER));
-        const veileder: Motedeltaker =
-            veilederIndex >= 0
-                ? deltakere[veilederIndex]
-                : { navn: veilederNavn ?? '', roller: [MotedeltakerRolle.VEILEDER] };
         return {
             tittel: aktivitet?.tittel,
             klokkeslett: moteTid?.klokkeslett?.replace('.', ':'),
@@ -158,14 +124,14 @@ const MoteAktivitetForm = (props: Props) => {
             beskrivelse: aktivitet?.beskrivelse || startTekst,
             forberedelser: aktivitet?.forberedelser ?? undefined,
             dato: coerceToUndefined(aktivitet?.fraDato),
-            deltakere: [veileder, ...deltakere.filter((_, index) => index !== veilederIndex)],
+            ...delOppMotedeltakere(aktivitet?.motedeltakere ?? [], veilederNavn ?? ''),
         };
     }, [aktivitet, veilederNavn]);
     const avtalt = aktivitet?.avtalt || false;
 
     const formHandlers = useForm<MoteAktivitetFormValuesInner>({
         defaultValues,
-        resolver: zodResolver(schema(startTekst)),
+        resolver: zodResolver(schema(startTekst, erMotedeltakereEnabled)),
         shouldFocusError: true,
     });
     const {
@@ -188,35 +154,31 @@ const MoteAktivitetForm = (props: Props) => {
             autoComplete="off"
             noValidate
             onSubmit={handleSubmit((data) => {
-                if (!brukerNavn) {
+                if (erMotedeltakereEnabled && !brukerNavn) {
                     setError('root.brukerNavn', {
                         message: 'Kunne ikke hente brukerens navn. Last siden på nytt og prøv igjen.',
                     });
                     return;
                 }
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                const { klokkeslett, deltakere, ...rest } = data;
+                const { klokkeslett, veiledere, deltakere, ...rest } = data;
                 const dto: MoteAktivitetFormValuesOuter = {
                     ...rest,
                     ...beregnFraTil(data),
                     status: aktivitet?.status ?? AktivitetStatus.PLANLAGT,
                     avtalt,
-                    motedeltakere: erMotedeltakereEnabled
-                        ? [
-                              {
-                                  ...lagretBruker,
-                                  navn: brukerNavn,
-                                  roller: lagretBruker?.roller ?? [MotedeltakerRolle.BRUKER],
-                              },
+                    motedeltakere:
+                        erMotedeltakereEnabled && brukerNavn
+                            ? [
+                                  {
+                                      ...lagretBruker,
+                                      navn: brukerNavn,
+                                      roller: lagretBruker?.roller ?? [MotedeltakerRolle.BRUKER],
+                                  },
 
-                              ...deltakere.filter(
-                                  (deltaker) =>
-                                      deltaker.navn &&
-                                      deltaker.roller.length > 0 &&
-                                      !deltaker.roller.includes(MotedeltakerRolle.BRUKER),
-                              ),
-                          ]
-                        : [],
+                                  ...samleMotedeltakere(veiledere, deltakere),
+                              ]
+                            : aktivitet?.motedeltakere,
                 };
                 return onSubmit(dto).then(() => loggEndringer(aktivitet, { ...dto, varighet: data.varighet }));
             })}
@@ -245,7 +207,12 @@ const MoteAktivitetForm = (props: Props) => {
                             error={errors.klokkeslett && errors.klokkeslett.message}
                         />
                     </div>
-                    <Deltakere erMotedeltakereEnabled={erMotedeltakereEnabled} brukerNavn={brukerNavn} />
+                    {erMotedeltakereEnabled && (
+                        <>
+                            <Veiledere />
+                            <Deltakere brukerNavn={brukerNavn} />
+                        </>
+                    )}
                     <Select
                         label="Varighet (obligatorisk)"
                         {...register('varighet', { valueAsNumber: true })}

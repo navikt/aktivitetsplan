@@ -103,7 +103,7 @@ export const motedeltakerRolleTekst: Record<MotedeltakerRolle, string> = {
 
 /* Roller som kan velges i skjemaet */
 export const motedeltakerRoller = Object.values(MotedeltakerRolle)
-    .filter((rolle) => rolle !== MotedeltakerRolle.BRUKER)
+    .filter((rolle) => rolle !== MotedeltakerRolle.BRUKER && rolle !== MotedeltakerRolle.VEILEDER)
     .map((rolle) => ({ label: motedeltakerRolleTekst[rolle], value: rolle }));
 
 export interface Motedeltaker {
