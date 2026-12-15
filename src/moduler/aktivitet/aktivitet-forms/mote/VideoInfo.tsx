@@ -14,7 +14,7 @@ const VideoInfo = ({ kanal }: { kanal: Kanal }) => {
                     target="_blank"
                     rel="noopener noreferrer"
                 >
-                    rutiner for videomøte her <span className="sr-only">(åpner i ny fane)</span>
+                    rutiner for videomøte her (åpner i ny fane)
                     <EksternLenkeIkon />
                 </Link>
             </BodyShort>

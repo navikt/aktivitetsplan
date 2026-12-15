@@ -138,7 +138,6 @@ export const MeldInteresseForStilling = ({ aktivitet }: PropTypes) => {
                 <LesMerDelingAvCV />
                 <CustomErrorSummary errors={errors} />
                 <Feilmelding feilmeldinger={oppdaterCvFeil} />
-                <BodyShort weight="semibold">Du kan ikke endre svaret etter at du har lagret.</BodyShort>
                 <div className="flex gap-4 items-center mt-8">
                     <Button disabled={isSubmitting}>Lagre</Button>
                     {infoTekst && (
