@@ -15,7 +15,6 @@ import { selectArenaAktivitetStatus } from '../arena-aktivitet-selector';
 import Aktivitetvisning from './Aktivitetvisning';
 import AktivitetvisningModal from './AktivitetvisningModal';
 import { createSelector } from '@reduxjs/toolkit';
-import useSidetittel from '../../../felles-komponenter/hooks/useSidetittel';
 
 export const selectAktivitetsVisningsAvhengigheter = createSelector(
     selectOppfolgingStatus,
@@ -51,8 +50,6 @@ const AktivitetvisningContainer = () => {
     const laster = aktivitetDataStatus !== Status.OK;
     const avhengigheter = useSelector(selectAktivitetsVisningsAvhengigheter);
     const tillatEndring = kanEndreAktivitetDetaljer(valgtAktivitet as VeilarbAktivitet, erVeileder);
-
-    useSidetittel(valgtAktivitet?.tittel);
 
     useEffect(() => {
         return () => {

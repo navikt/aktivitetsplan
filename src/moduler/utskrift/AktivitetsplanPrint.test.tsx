@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { Provider } from 'react-redux';
 import React from 'react';
 import AktivitetsplanPrint from './AktivitetsplanPrint';
-import { render, waitFor } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import { ErVeilederContext, FnrOgEnhetContext } from '../../Provider';
 import { aktivPeriodeId } from '../../mocks/data/oppfolging';
 import { gitt } from '../../testUtils/store/mockStoreBuilder';
@@ -40,13 +40,5 @@ describe('AktivitetsplanPrint.tsx', () => {
         const storeUtenKvpPeriode = gitt().createStore();
         const { queryByText } = render(<AktivitetsvisningModalWrapped store={storeUtenKvpPeriode} />);
         expect(queryByText('Velg hva du ønsker å skrive ut')).not.toBeInTheDocument();
-    });
-});
-
-describe('useSidetittel', () => {
-    it('setter sidetittel ved navigering til siden for å skrive ut aktivitetsplan', async () => {
-        const store = gitt().createStore();
-        render(<AktivitetsvisningModalWrapped store={store} erVeileder={false} />)
-        await waitFor(() => expect(document.title).toBe('Skriv ut - Aktivitetsplan'));
     });
 });

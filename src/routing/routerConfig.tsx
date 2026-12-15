@@ -1,10 +1,10 @@
-import { createBrowserRouter, createHashRouter, Navigate, RouteObject, useParams } from 'react-router';
+import { createBrowserRouter, createHashRouter, Navigate, Params, RouteObject, useParams } from 'react-router';
 import React from 'react';
 import { Dispatch } from '../store/store';
 import Hovedside from '../hovedside/Hovedside';
 import { aktivitetsVisningLoader, initialPageLoader, malLoader } from './loaders';
 import LeggTilNyttAktivitetsKort from '../moduler/aktivitet/ny-aktivitet/LeggTilNyttAktivitetsKort';
-import NyAktivitetForm from '../moduler/aktivitet/ny-aktivitet/NyAktivitetForm';
+import NyAktivitetForm, { AktivitetRoutes, aktivitetHeadings } from '../moduler/aktivitet/ny-aktivitet/NyAktivitetForm';
 import AktivitetvisningContainer from '../moduler/aktivitet/visning/AktivitetvisningContainer';
 import EndreAktivitet from '../moduler/aktivitet/rediger/EndreAktivitet';
 import AvbrytAktivitet from '../moduler/aktivitet/avslutt/AvbrytAktivitet';
@@ -19,6 +19,9 @@ import Navigasjonslinje from '../moduler/verktoylinje/Navigasjonslinje';
 import { AktivitetsVersjonVisningContainer } from '../moduler/aktivitet/visning/versjoner/AktivitetsVersjonVisningContainer';
 import { aktivitetsVersjonVisningLoader } from '../moduler/aktivitet/visning/versjoner/aktivitet-versjon-slice';
 import { ModalRoute } from './ModalRoute';
+import RuteSidetittel from './RuteSidetittel';
+import { selectAktivitetMedId } from '../moduler/aktivitet/aktivitetlisteSelector';
+import { RootState } from '../store/rootReducer';
 
 const baseName = 'aktivitetsplan';
 
@@ -63,7 +66,13 @@ export const routingConfig: (
 ) => RouteObject[] = (dispatch, isVeileder, aktivEnhet) => [
     {
         path: isVeileder ? `/${baseName}` : '/',
-        element: <BasePage />, // Don't reload essential data on every page navigation
+        // Don't reload essential data on every page navigation
+        element: (
+            <>
+                <RuteSidetittel />
+                <BasePage />
+            </>
+        ),
         loader: initialPageLoader(dispatch, isVeileder),
         id: 'root',
         HydrateFallback: OnlyNavigasjonsLinjeSkeleton,
@@ -72,13 +81,31 @@ export const routingConfig: (
                 path: '',
                 element: <Hovedside />,
                 children: [
-                    { path: 'mal', loader: malLoader(dispatch), element: <Mal /> },
-                    { path: 'informasjon', element: <InformasjonModal /> },
+                    {
+                        path: 'mal',
+                        loader: malLoader(dispatch),
+                        element: <Mal />,
+                        handle: { sidetittel: 'Mitt mål' },
+                    },
+                    {
+                        path: 'informasjon',
+                        element: <InformasjonModal />,
+                        handle: { sidetittel: 'Hva er aktivitetsplanen?' },
+                    },
                     {
                         path: 'aktivitet',
                         children: [
                             { path: 'ny', element: <LeggTilNyttAktivitetsKort /> },
-                            { path: 'ny/*', element: <NyAktivitetForm /> },
+                            {
+                                path: 'ny/*',
+                                element: <NyAktivitetForm />,
+                                handle: {
+                                    sidetittel: (params: Params) => {
+                                        const heading = aktivitetHeadings[params['*'] as AktivitetRoutes];
+                                        return heading && `Ny aktivitet: ${heading}`;
+                                    },
+                                },
+                            },
                             {
                                 path: 'vis',
                                 element: <ModalRoute />,
@@ -88,6 +115,10 @@ export const routingConfig: (
                                         path: ':id',
                                         element: <AktivitetvisningContainer />,
                                         loader: aktivitetsVisningLoader(dispatch),
+                                        handle: {
+                                            sidetittel: (params: Params, state: RootState) =>
+                                                params.id ? selectAktivitetMedId(state, params.id)?.tittel : undefined,
+                                        },
                                     },
                                     {
                                         id: 'aktivitetsVersjonVisning',
@@ -108,6 +139,7 @@ export const routingConfig: (
                 path: 'utskrift/:oppfolgingsperiodeId',
                 loader: aktivitetsplanPrintLoader(dispatch, isVeileder, aktivEnhet),
                 element: <AktivitetsplanPrint />,
+                handle: { sidetittel: 'Skriv ut' } ,
             },
             {
                 path: 'journalforing/:oppfolgingsperiodeId',

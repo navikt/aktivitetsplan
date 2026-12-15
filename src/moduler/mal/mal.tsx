@@ -10,7 +10,6 @@ import MalHistorikk from './mal-historikk';
 import { MalModal } from './mal-modal';
 import { selectMalListe } from './malliste-selector';
 import { ReadWriteMode, selectReadWriteMode } from '../../utils/readOrWriteModeSlice';
-import useSidetittel from '../../felles-komponenter/hooks/useSidetittel';
 
 const Mal = () => {
     const readOnly = useSelector(selectReadWriteMode, shallowEqual) == ReadWriteMode.READ;
@@ -27,8 +26,6 @@ const Mal = () => {
         }
         return false;
     };
-
-    useSidetittel("Mitt mål")
 
     return (
         <MalModal

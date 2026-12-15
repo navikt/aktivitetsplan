@@ -1,5 +1,5 @@
 import AktivitetvisningContainer from './AktivitetvisningContainer';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { describe, it } from 'vitest';
 import { gitt } from '../../../testUtils/store/mockStoreBuilder';
 import { Provider } from 'react-redux';
@@ -68,12 +68,3 @@ describe('Aktivitetsvisning', () => {
         getByText('Du kan ikke legge til forhåndsorientering fordi brukeren deltar i kvalifiseringsprogrammet.');
     });
 });
-
-describe('useSidetittel', () => {
-    it('setter sidetittel til riktig aktivitet når aktivitet-modal åpnes', async () => {
-        const store = gitt().aktiviteter.medAktivitet(aktivitet).createStore();
-        render(<AktivitetsVisningContainerWrapper store={store} erVeileder={false} />);
-
-        await waitFor(() => expect(document.title).toBe(`${aktivitet.tittel} - Aktivitetsplan`));
-    });
-})

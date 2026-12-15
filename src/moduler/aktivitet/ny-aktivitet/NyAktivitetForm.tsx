@@ -24,9 +24,8 @@ import StillingAktivitetForm from '../aktivitet-forms/stilling/AktivitetStilling
 import { AktivitetFormValues } from '../rediger/EndreAktivitet';
 import { logModalLukket } from '../../../analytics/analytics';
 import { useErVeileder } from '../../../Provider';
-import useSidetittel from '../../../felles-komponenter/hooks/useSidetittel';
 
-const aktivitetHeadings = {
+export const aktivitetHeadings = {
     mote: 'Møte med Nav',
     samtalereferat: 'Samtalereferat',
     stilling: 'En jobb jeg vil søke på',
@@ -35,7 +34,7 @@ const aktivitetHeadings = {
     egen: 'Jobbrettet egenaktivitet',
     ijobb: 'Jobb jeg har nå',
 };
-type AktivitetRoutes = keyof typeof aktivitetHeadings;
+export type AktivitetRoutes = keyof typeof aktivitetHeadings;
 interface RouteMatch {
     params: {
         aktivitetType: AktivitetRoutes;
@@ -56,8 +55,6 @@ const NyAktivitetForm = () => {
 
     const dirtyRef = useRef(false);
     useConfirmOnBeforeUnload(dirtyRef);
-
-    useSidetittel(`Ny aktivitet: ${match?.params?.aktivitetType ? aktivitetHeadings[match.params.aktivitetType] : ''}`);
 
     function onRequestClose() {
         const isItReallyDirty = dirtyRef.current;
