@@ -56,6 +56,8 @@ spec:
           namespace: poao
         - application: nav-dekoratoren
           namespace: personbruker
+        - application: nav-dekoratoren
+          namespace: navno
   env:
     - name: JSON_CONFIG
       # CSP for dekoratoren er hentet fra https://www.nav.no/dekoratoren/api/csp
