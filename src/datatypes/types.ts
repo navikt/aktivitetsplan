@@ -41,6 +41,10 @@ export interface VeilederInfo {
     etternavn: string;
 }
 
+export interface VeiledereResponse {
+    veilederListe: VeilederInfo[];
+}
+
 export interface TabChangeEvent {
     tabId: string;
 }

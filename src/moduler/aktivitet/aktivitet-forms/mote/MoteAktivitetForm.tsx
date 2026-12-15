@@ -51,6 +51,22 @@ const schema = (startTekst: string) =>
             .max(5000, 'Du må korte ned teksten til 5000 tegn')
             .refine((val) => val.replace(startTekst, '').trim().length > 0, 'Du må fylle ut hensikten med møtet'),
         forberedelser: z.string().max(500, 'Du må korte ned teksten til 500 tegn').optional(),
+        veiledere: z
+            .array(
+                z.object({
+                    navn: z.string().trim(),
+                    roller: z.array(z.nativeEnum(MotedeltakerRolle)),
+                }),
+            )
+            .superRefine((veiledere, ctx) => {
+                if (!veiledere[0]?.navn) {
+                    ctx.addIssue({
+                        code: z.ZodIssueCode.custom,
+                        path: [0, 'navn'],
+                        message: 'Du må velge veileder',
+                    });
+                }
+            }),
         deltakere: z
             .array(
                 z.object({
@@ -60,15 +76,12 @@ const schema = (startTekst: string) =>
             )
             .superRefine((deltakere, ctx) => {
                 deltakere.forEach((deltaker, index) => {
-                    if (index === 0 || deltaker.navn || deltaker.roller.length > 0) {
+                    if (deltaker.navn || deltaker.roller.length > 0) {
                         if (!deltaker.navn) {
                             ctx.addIssue({
                                 code: z.ZodIssueCode.custom,
                                 path: [index, 'navn'],
-                                message:
-                                    index === 0
-                                        ? 'Du må fylle ut navn på veilederen'
-                                        : 'Du må fylle ut navn på deltakeren',
+                                message: 'Du må fylle ut navn på deltakeren',
                             });
                         }
                         if (deltaker.roller.length === 0) {
@@ -140,14 +153,15 @@ const MoteAktivitetForm = (props: Props) => {
     /* Bruker useMemo fordi dateOrUndefined lager en ny verdi hver render så datepicker kan tro at defaultValue
     endrer seg mellom renders selvom det er samme dato */
     const defaultValues: Partial<MoteAktivitetFormValuesInner> = useMemo(() => {
-        const deltakere = (aktivitet?.motedeltakere ?? []).filter(
+        const andreDeltakere = (aktivitet?.motedeltakere ?? []).filter(
             (deltaker) => !deltaker.roller.includes(MotedeltakerRolle.BRUKER),
         );
-        const veilederIndex = deltakere.findIndex((deltaker) => deltaker.roller.includes(MotedeltakerRolle.VEILEDER));
-        const veileder: Motedeltaker =
-            veilederIndex >= 0
-                ? deltakere[veilederIndex]
-                : { navn: veilederNavn ?? '', roller: [MotedeltakerRolle.VEILEDER] };
+        const erVeileder = (deltaker: Motedeltaker) => deltaker.roller.includes(MotedeltakerRolle.VEILEDER);
+        const lagredeVeiledere = andreDeltakere.filter(erVeileder);
+        const veiledere: Motedeltaker[] =
+            lagredeVeiledere.length > 0
+                ? lagredeVeiledere
+                : [{ navn: veilederNavn ?? '', roller: [MotedeltakerRolle.VEILEDER] }];
         return {
             tittel: aktivitet?.tittel,
             klokkeslett: moteTid?.klokkeslett?.replace('.', ':'),
@@ -158,7 +172,8 @@ const MoteAktivitetForm = (props: Props) => {
             beskrivelse: aktivitet?.beskrivelse || startTekst,
             forberedelser: aktivitet?.forberedelser ?? undefined,
             dato: coerceToUndefined(aktivitet?.fraDato),
-            deltakere: [veileder, ...deltakere.filter((_, index) => index !== veilederIndex)],
+            veiledere,
+            deltakere: andreDeltakere.filter((deltaker) => !erVeileder(deltaker)),
         };
     }, [aktivitet, veilederNavn]);
     const avtalt = aktivitet?.avtalt || false;
@@ -195,7 +210,7 @@ const MoteAktivitetForm = (props: Props) => {
                     return;
                 }
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                const { klokkeslett, deltakere, ...rest } = data;
+                const { klokkeslett, veiledere, deltakere, ...rest } = data;
                 const dto: MoteAktivitetFormValuesOuter = {
                     ...rest,
                     ...beregnFraTil(data),
@@ -208,7 +223,7 @@ const MoteAktivitetForm = (props: Props) => {
                                   navn: brukerNavn,
                                   roller: lagretBruker?.roller ?? [MotedeltakerRolle.BRUKER],
                               },
-
+                              ...veiledere.filter((veileder) => veileder.navn),
                               ...deltakere.filter(
                                   (deltaker) =>
                                       deltaker.navn &&
