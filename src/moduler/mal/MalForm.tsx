@@ -14,7 +14,7 @@ import { hentMalListe } from './malliste-slice';
 import { logKlikkKnapp } from '../../analytics/analytics';
 
 const schema = z.object({
-    mal: z.string().min(1, 'Feltet må fylles ut').max(500, 'Du må korte ned teksten til 500 tegn'),
+    mal: z.string().min(1, 'Du må fylle ut Mitt mål').max(500, 'Du må korte ned teksten til 500 tegn'),
 });
 type MalFormValues = z.infer<typeof schema>;
 
@@ -77,7 +77,6 @@ const MalForm = (props: Props) => {
             <Textarea
                 label="Mitt mål (obligatorisk)"
                 maxLength={500}
-                aria-label="Mitt mål"
                 {...register('mal')}
                 error={errors.mal && errors.mal.message}
                 value={malValue}

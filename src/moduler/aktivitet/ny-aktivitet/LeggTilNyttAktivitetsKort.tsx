@@ -59,7 +59,7 @@ const LeggTilNyttAktivitetsKort = () => {
                     as={Dropdown.Toggle}
                     loading={[Status.RELOADING, Status.PENDING].includes(aktivitetStatus)}
                     className="relative w-full"
-                    icon={<PlusIcon role="img" aria-hidden fontSize="1.5rem" />}
+                    icon={<PlusIcon aria-hidden fontSize="1.5rem" />}
                     disabled={aktivitetStatus !== Status.OK || erReadMode}
                 >
                     Legg til aktivitet

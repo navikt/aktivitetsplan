@@ -72,7 +72,7 @@ export function MalRedigerKnapp({ mal, disabled }: MalRedigerKnappProps) {
             icon={<PencilIcon aria-hidden />}
             className="shrink-0"
         >
-            <span className="hidden sm:inline">{knappTekst}</span>
+            <span className="sr-only sm:not-sr-only">{knappTekst}</span>
         </Button>
     );
 }

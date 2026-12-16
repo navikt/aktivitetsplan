@@ -28,9 +28,9 @@ const ToggleBetweenDisplayingTruncatedOrFullText = (props: ToggleBetweenDisplayi
                 <Button variant={'tertiary'} onClick={toggleMoreOrLess} className={styles.button}>
                     {hasLongText ? 'Les mer' : 'Vis mindre'}
                     {hasLongText ? (
-                        <ChevronDownIcon fontSize="1.5rem" className="inline" />
+                        <ChevronDownIcon fontSize="1.5rem" className="inline" aria-hidden />
                     ) : (
-                        <ChevronUpIcon fontSize="1.5rem" className="inline" />
+                        <ChevronUpIcon fontSize="1.5rem" className="inline" aria-hidden />
                     )}
                 </Button>
             </div>

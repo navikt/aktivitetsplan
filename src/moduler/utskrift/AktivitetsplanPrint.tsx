@@ -211,7 +211,7 @@ const AktivitetsplanPrint = () => {
     const kanSendeTilBruker: boolean = erVeileder && utskriftform === 'aktivitetsplan';
 
     return (
-        <section className="flex flex-col justify-center items-center p-8">
+        <main id="maincontent" className="flex flex-col justify-center items-center p-8">
             <div className="aktivitetsplanprint flex justify-center items-center">
                 {prompt}
                 <PrintVerktoylinje
@@ -241,7 +241,7 @@ const AktivitetsplanPrint = () => {
                     </div>
                 </StatusErrorBoundry>
             </div>
-        </section>
+        </main>
     );
 };
 

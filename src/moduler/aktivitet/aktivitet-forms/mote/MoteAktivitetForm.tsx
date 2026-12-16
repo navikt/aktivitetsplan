@@ -1,9 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Select, TextField, Textarea } from '@navikt/ds-react';
+import { InfoCard, Select, TextField, Textarea } from '@navikt/ds-react';
 import React, { RefObject, useMemo } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { selectFeature } from '../../../feature/feature-selector';
 
 import { AktivitetStatus, Kanal } from '../../../../datatypes/aktivitetTypes';
 import {
@@ -20,7 +19,7 @@ import CustomErrorSummary from '../CustomErrorSummary';
 import LagreAktivitetKnapp from '../LagreAktivitetKnapp';
 import HuskVarsleBruker from './HuskVarsleBruker';
 import VideoInfo from './VideoInfo';
-import { endOfDay, format, subDays } from 'date-fns';
+import { format, isAfter, isBefore, isSameDay, parseISO, startOfDay } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 import { NORSK_TIDSSONE } from '../../../../utils/dateUtils';
 import { useHilsenVeilederTekst } from '../samtalereferat/useHilsenVeilederTekst';
@@ -32,29 +31,79 @@ import { selectBrukerFulltNavn } from '../../aktivitet-slice';
 import Deltakere from './Deltakere';
 import { delOppMotedeltakere, deltakereSchema, samleMotedeltakere, veiledereSchema } from './motedeltakere';
 
-const schema = (startTekst: string, erMotedeltakereEnabled: boolean) =>
-    z.object({
-        tittel: z.string().min(1, 'Du må fylle ut tema for møtet').max(100, 'Du må korte ned teksten til 100 tegn'),
-        dato: z
-            .date({ error: (issue) => (issue.input == null ? 'Dato må fylles ut' : 'Ikke en gyldig dato') })
-            .min(endOfDay(subDays(new Date(), 1)), 'Dato kan ikke være tilbake i tid'),
-        klokkeslett: z.string().min(1, 'Du må fylle ut klokkeslett'),
-        varighet: z.number({ error: () => 'Du må velge varighet' }), // Blir NaN på default value
-        kanal: z.nativeEnum(Kanal, { error: () => 'Du må velge møteform' }),
+const erBakoverITid = (dato: Date) => isBefore(dato, startOfDay(new Date()));
+const erTidspunktPassert = (fraDato: string) => isAfter(new Date(), parseISO(fraDato));
 
-        adresse: z
-            .string()
-            .min(1, 'Du må fylle ut møtested eller annen praktisk informasjon')
-            .max(255, 'Du må korte ned teksten til 255 tegn'),
-        beskrivelse: z
-            .string()
-            .min(1, 'Du må fylle ut hensikten med møtet')
-            .max(5000, 'Du må korte ned teksten til 5000 tegn')
-            .refine((val) => val.replace(startTekst, '').trim().length > 0, 'Du må fylle ut hensikten med møtet'),
-        forberedelser: z.string().max(500, 'Du må korte ned teksten til 500 tegn').optional(),
-        veiledere: veiledereSchema(erMotedeltakereEnabled),
-        deltakere: deltakereSchema(erMotedeltakereEnabled),
-    });
+const erDatoIDagEllerSenereEllerOpprinneligDato = (dato: Date, opprinneligDato?: Date) =>
+    !erBakoverITid(dato) || (!!opprinneligDato && isSameDay(dato, opprinneligDato));
+
+const erMoteStartetFullfortEllerAvbrutt = (aktivitet?: MoteAktivitet) =>
+    !!aktivitet &&
+    (erTidspunktPassert(aktivitet.fraDato) ||
+        [AktivitetStatus.FULLFOERT, AktivitetStatus.AVBRUTT].includes(aktivitet.status));
+
+const schema = (startTekst: string, opprinneligDato?: Date, aktivitet?: MoteAktivitet) =>
+    z
+        .object({
+            tittel: z
+                .string()
+                .min(1, { error: 'Du må fylle ut tema for møtet' })
+                .max(100, { error: 'Du må korte ned teksten til 100 tegn' }),
+            dato: z
+                .date({
+                    error: (issue) => (issue.input === undefined ? 'Dato må fylles ut' : 'Ikke en gyldig dato'),
+                })
+                .refine((dato) => erDatoIDagEllerSenereEllerOpprinneligDato(dato, opprinneligDato), {
+                    error: 'Dato kan ikke være tilbake i tid',
+                }),
+            klokkeslett: z.string().min(1, { error: 'Du må fylle ut klokkeslett' }),
+            varighet: z.number({ error: 'Du må velge varighet' }), // Blir NaN på default value
+            kanal: z.enum(Kanal, {
+                error: (issue) =>
+                    typeof issue.input === 'string' || (typeof issue.input === 'number' && !Number.isNaN(issue.input))
+                        ? 'Du må velge møteform'
+                        : 'Noe har gått galt',
+            }),
+            adresse: z
+                .string()
+                .min(1, { error: 'Du må fylle ut møtested eller annen praktisk informasjon' })
+                .max(255, { error: 'Du må korte ned teksten til 255 tegn' }),
+            beskrivelse: z
+                .string()
+                .min(1, { error: 'Du må fylle ut hensikten med møtet' })
+                .max(5000, { error: 'Du må korte ned teksten til 5000 tegn' })
+                .refine((val) => val.replace(startTekst, '').trim().length > 0, {
+                    error: 'Du må fylle ut hensikten med møtet',
+                }),
+            forberedelser: z.string().max(500, { error: 'Du må korte ned teksten til 500 tegn' }).optional(),
+            veiledere: veiledereSchema(true),
+            deltakere: deltakereSchema(true),
+        })
+        .superRefine((data, ctx) => {
+            if (!aktivitet || !erMoteStartetFullfortEllerAvbrutt(aktivitet)) return;
+
+            const moteTid = beregnKlokkeslettVarighet(aktivitet);
+            const endredeFelter: [string, boolean][] = [
+                ['dato', !isSameDay(data.dato, new Date(aktivitet.fraDato))],
+                ['klokkeslett', data.klokkeslett !== moteTid?.klokkeslett],
+                ['varighet', data.varighet !== moteTid?.varighet],
+                ['tittel', data.tittel !== aktivitet.tittel],
+                ['kanal', data.kanal !== aktivitet.kanal],
+                ['adresse', data.adresse !== aktivitet.adresse],
+                ['beskrivelse', data.beskrivelse !== aktivitet.beskrivelse],
+                ['forberedelser', (data.forberedelser ?? '') !== (aktivitet.forberedelser ?? '')],
+            ];
+            endredeFelter.forEach(([felt, erEndret]) => {
+                if (erEndret) {
+                    ctx.addIssue({
+                        code: 'custom',
+                        path: [felt],
+                        message:
+                            'Dette feltet kan ikke endres etter møtestart eller når møtet er fullført eller avbrutt.',
+                    });
+                }
+            });
+        });
 
 const varighet = [
     { minutter: 15, tekst: '15 minutter' },
@@ -106,9 +155,9 @@ const MoteAktivitetForm = (props: Props) => {
         deltaker.roller.includes(MotedeltakerRolle.BRUKER),
     );
     const brukerNavn = fulltNavn?.trim() || lagretBruker?.navn.trim();
-    const erMotedeltakereEnabled = useSelector(selectFeature('aktivitetsplan.enableMotedeltakere'));
 
     const moteTid = aktivitet ? beregnKlokkeslettVarighet(aktivitet) : undefined;
+    const kanBareEndreDeltakere = erMoteStartetFullfortEllerAvbrutt(aktivitet);
 
     /* Bruker useMemo fordi dateOrUndefined lager en ny verdi hver render så datepicker kan tro at defaultValue
     endrer seg mellom renders selvom det er samme dato */
@@ -130,7 +179,7 @@ const MoteAktivitetForm = (props: Props) => {
 
     const formHandlers = useForm<MoteAktivitetFormValuesInner>({
         defaultValues,
-        resolver: zodResolver(schema(startTekst, erMotedeltakereEnabled)),
+        resolver: zodResolver(schema(startTekst, defaultValues.dato, aktivitet)),
         shouldFocusError: true,
     });
     const {
@@ -153,7 +202,7 @@ const MoteAktivitetForm = (props: Props) => {
             autoComplete="off"
             noValidate
             onSubmit={handleSubmit((data) => {
-                if (erMotedeltakereEnabled && !brukerNavn) {
+                if (!brukerNavn) {
                     setError('root.brukerNavn', {
                         message: 'Kunne ikke hente brukerens navn. Last siden på nytt og prøv igjen.',
                     });
@@ -162,95 +211,133 @@ const MoteAktivitetForm = (props: Props) => {
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 const { klokkeslett, veiledere, deltakere, ...rest } = data;
                 const dto: MoteAktivitetFormValuesOuter = {
-                    ...rest,
-                    ...beregnFraTil(data),
+                    ...(kanBareEndreDeltakere && aktivitet
+                        ? {
+                              tittel: aktivitet.tittel,
+                              kanal: aktivitet.kanal,
+                              beskrivelse: aktivitet.beskrivelse,
+                              forberedelser: aktivitet.forberedelser,
+                              adresse: aktivitet.adresse,
+                              fraDato: aktivitet.fraDato,
+                              tilDato: aktivitet.tilDato,
+                          }
+                        : { ...rest, ...beregnFraTil(data) }),
                     status: aktivitet?.status ?? AktivitetStatus.PLANLAGT,
                     avtalt,
-                    motedeltakere:
-                        erMotedeltakereEnabled && brukerNavn
-                            ? [
-                                  {
-                                      ...lagretBruker,
-                                      navn: brukerNavn,
-                                      roller: lagretBruker?.roller ?? [MotedeltakerRolle.BRUKER],
-                                  },
+                    motedeltakere: [
+                        {
+                            ...lagretBruker,
+                            navn: brukerNavn,
+                            roller: lagretBruker?.roller ?? [MotedeltakerRolle.BRUKER],
+                        },
 
-                                  ...samleMotedeltakere(veiledere, deltakere),
-                              ]
-                            : aktivitet?.motedeltakere,
+                        ...samleMotedeltakere(veiledere, deltakere),
+                    ],
                 };
-                return onSubmit(dto).then(() => loggEndringer(aktivitet, { ...dto, varighet: data.varighet }));
+                return onSubmit(dto).then(() => {
+                    if (!kanBareEndreDeltakere) {
+                        loggEndringer(aktivitet, { ...dto, varighet: data.varighet });
+                    }
+                });
             })}
         >
             <FormProvider {...formHandlers}>
                 <div className="space-y-8">
                     <AktivitetFormHeader aktivitetstype={VeilarbAktivitetType.MOTE_TYPE} />
+                    {kanBareEndreDeltakere && (
+                        <InfoCard data-color="info">
+                            <InfoCard.Header>
+                                <InfoCard.Title>Møtetidspunkt passert</InfoCard.Title>
+                            </InfoCard.Header>
+                            <InfoCard.Content>
+                                Bare deltakere kan endres etter at møtetidspunktet er passert.
+                            </InfoCard.Content>
+                        </InfoCard>
+                    )}
                     <HuskVarsleBruker avtalt={avtalt} endre={!!aktivitet} />
 
-                    <TextField
-                        label="Tema for møtet (obligatorisk)"
-                        id={'tittel'}
-                        {...register('tittel')}
-                        error={errors.tittel && errors.tittel.message}
-                    />
-
-                    <div className="flex sm:flex-row flex-col gap-4">
-                        <ControlledDatePicker
-                            disabledDays={[{ before: new Date() }]}
-                            field={{ name: 'dato', required: true, defaultValue: defaultValues?.dato }}
-                        />
+                    <div className="space-y-8">
                         <TextField
-                            label="Klokkeslett (obligatorisk)"
-                            {...register('klokkeslett')}
-                            type="time"
-                            error={errors.klokkeslett && errors.klokkeslett.message}
+                            label="Tema for møtet (obligatorisk)"
+                            id={'tittel'}
+                            {...register('tittel')}
+                            disabled={kanBareEndreDeltakere}
+                            error={errors.tittel && errors.tittel.message}
+                        />
+
+                        <div className="flex sm:flex-row flex-col gap-4">
+                            <ControlledDatePicker
+                                disabledDays={[
+                                    (dato) => !erDatoIDagEllerSenereEllerOpprinneligDato(dato, defaultValues.dato),
+                                ]}
+                                field={{
+                                    name: 'dato',
+                                    required: true,
+                                    defaultValue: defaultValues?.dato,
+                                    disabled: kanBareEndreDeltakere,
+                                }}
+                            />
+                            <TextField
+                                label="Klokkeslett (obligatorisk)"
+                                {...register('klokkeslett')}
+                                disabled={kanBareEndreDeltakere}
+                                type="time"
+                                error={errors.klokkeslett && errors.klokkeslett.message}
+                            />
+                        </div>
+                    </div>
+                    <Deltakere brukerNavn={brukerNavn} />
+                    <div className="space-y-8">
+                        <Select
+                            label="Varighet (obligatorisk)"
+                            {...register('varighet', { valueAsNumber: true })}
+                            disabled={kanBareEndreDeltakere}
+                            error={errors.varighet && errors.varighet.message}
+                        >
+                            <option value="">Velg varighet</option>
+                            {varighet.map((item) => (
+                                <option value={item.minutter} key={item.minutter}>
+                                    {item.tekst}
+                                </option>
+                            ))}
+                        </Select>
+                        <Select
+                            label="Møteform (obligatorisk)"
+                            {...register('kanal')}
+                            disabled={kanBareEndreDeltakere}
+                            error={errors.kanal && errors.kanal.message}
+                        >
+                            <option value="">Velg møteform</option>
+                            <option value={Kanal.OPPMOTE}>Oppmøte</option>
+                            <option value={Kanal.TELEFON}>Telefonmøte</option>
+                            <option value={Kanal.INTERNET}>Videomøte</option>
+                        </Select>
+                        <VideoInfo kanal={watch('kanal')} />
+
+                        <TextField
+                            label="Møtested eller annen praktisk informasjon (obligatorisk)"
+                            id={'adresse'}
+                            {...register('adresse')}
+                            disabled={kanBareEndreDeltakere}
+                            error={errors.adresse && errors.adresse.message}
+                        />
+                        <Textarea
+                            label="Hensikt med møtet (obligatorisk)"
+                            maxLength={5000}
+                            {...register('beskrivelse')}
+                            disabled={kanBareEndreDeltakere}
+                            error={errors.beskrivelse && errors.beskrivelse.message}
+                            value={beskrivelseValue}
+                        />
+                        <Textarea
+                            label="Forberedelser til møtet (valgfri)"
+                            maxLength={500}
+                            {...register('forberedelser')}
+                            disabled={kanBareEndreDeltakere}
+                            error={errors.forberedelser && errors.forberedelser.message}
+                            value={forberedelserValue}
                         />
                     </div>
-                    {erMotedeltakereEnabled && <Deltakere brukerNavn={brukerNavn} />}
-                    <Select
-                        label="Varighet (obligatorisk)"
-                        {...register('varighet', { valueAsNumber: true })}
-                        error={errors.varighet && errors.varighet.message}
-                    >
-                        <option value="">Velg varighet</option>
-                        {varighet.map((item) => (
-                            <option value={item.minutter} key={item.minutter}>
-                                {item.tekst}
-                            </option>
-                        ))}
-                    </Select>
-                    <Select
-                        label="Møteform (obligatorisk)"
-                        {...register('kanal')}
-                        error={errors.kanal && errors.kanal.message}
-                    >
-                        <option value="">Velg møteform</option>
-                        <option value={Kanal.OPPMOTE}>Oppmøte</option>
-                        <option value={Kanal.TELEFON}>Telefonmøte</option>
-                        <option value={Kanal.INTERNET}>Videomøte</option>
-                    </Select>
-                    <VideoInfo kanal={watch('kanal')} />
-
-                    <TextField
-                        label="Møtested eller annen praktisk informasjon (obligatorisk)"
-                        id={'adresse'}
-                        {...register('adresse')}
-                        error={errors.adresse && errors.adresse.message}
-                    />
-                    <Textarea
-                        label="Hensikt med møtet (obligatorisk)"
-                        maxLength={5000}
-                        {...register('beskrivelse')}
-                        error={errors.beskrivelse && errors.beskrivelse.message}
-                        value={beskrivelseValue}
-                    />
-                    <Textarea
-                        label="Forberedelser til møtet (valgfri)"
-                        maxLength={500}
-                        {...register('forberedelser')}
-                        error={errors.forberedelser && errors.forberedelser.message}
-                        value={forberedelserValue}
-                    />
                     <CustomErrorSummary errors={errors} />
                     <LagreAktivitetKnapp loading={isSubmitting} />
                 </div>
