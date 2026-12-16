@@ -230,6 +230,36 @@ describe('MoteAktivitetForm', () => {
         );
     });
 
+    it.each([
+        ['Arbeidsgiver', 'Deltaker 1', 'Du må fylle ut navn på deltakeren'],
+        ['Veileder', 'Veileder 2', 'Du må fylle ut navn på veilederen'],
+    ])(
+        'Skal vente med å vise navnefeil for en ny rad med rollen %s til neste lagringsforsøk',
+        async (rolle, rad, feil) => {
+            const user = userEvent.setup();
+            const onSubmit = vi.fn(() => Promise.resolve());
+            mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
+            fillForm();
+            await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
+            const lagre = screen.getByRole('button', { name: 'Lagre' });
+
+            await velgDeltakerrolle(user, rolle);
+            await user.click(lagre);
+            expect(screen.getByRole('link', { name: feil })).toBeVisible();
+            await user.click(screen.getByRole('button', { name: `Fjern ${rad.toLowerCase()}` }));
+            expect(screen.queryByText(feil)).not.toBeInTheDocument();
+
+            await velgDeltakerrolle(user, rolle);
+            const nyRad = within(screen.getByRole('row', { name: rad }));
+            expect(nyRad.getByRole('textbox')).toHaveFocus();
+            expect(screen.queryByText(feil)).not.toBeInTheDocument();
+            await user.click(lagre);
+            expect(nyRad.getByText(feil)).toBeVisible();
+            expect(screen.getByRole('link', { name: feil })).toBeVisible();
+            expect(onSubmit).not.toHaveBeenCalled();
+        },
+    );
+
     it('Skal vise bruker, veiledere og øvrige deltakere i riktig rekkefølge uten duplikate rader', () => {
         const aktivitet = enMoteAktivitet({
             motedeltakere: [

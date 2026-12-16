@@ -116,7 +116,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                         error={errors[gruppe]?.[index]?.navn?.message}
                     />
                 </Table.DataCell>
-                <Table.DataCell className={`align-middle ${rolleKolonneInnrykk}`}>
+                <Table.DataCell className={`align-top ${rolleKolonneInnrykk}`}>
                     <Controller
                         control={control}
                         name={rolleId}
@@ -235,7 +235,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                     readOnly
                                 />
                             </Table.DataCell>
-                            <Table.DataCell className={`align-middle ${rolleKolonneInnrykk}`}>
+                            <Table.DataCell className={`align-top ${rolleKolonneInnrykk}`}>
                                 <Chips size="small" className={rolleChip} aria-label="Roller for bruker">
                                     <FastRolleChip rolle={MotedeltakerRolle.BRUKER} />
                                 </Chips>

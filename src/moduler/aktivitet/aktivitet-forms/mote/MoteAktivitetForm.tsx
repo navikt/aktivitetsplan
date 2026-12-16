@@ -180,6 +180,7 @@ const MoteAktivitetForm = (props: Props) => {
     const formHandlers = useForm<MoteAktivitetFormValuesInner>({
         defaultValues,
         resolver: zodResolver(schema(startTekst, defaultValues.dato, aktivitet)),
+        reValidateMode: 'onSubmit',
         shouldFocusError: true,
     });
     const {
