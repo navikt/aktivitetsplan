@@ -45,10 +45,12 @@ const MoteDetaljer = ({ aktivitet }: Props) => {
                     tittel="Deltakere"
                     fullbredde
                     innhold={
-                        <Table size="medium" zebraStripes aria-label="Deltakere">
+                        <Table size="medium" zebraStripes aria-label="Deltakere" className="table-fixed">
                             <Table.Header>
                                 <Table.Row>
-                                    <Table.HeaderCell scope="col">Navn</Table.HeaderCell>
+                                    <Table.HeaderCell scope="col" className="w-1/2">
+                                        Navn
+                                    </Table.HeaderCell>
                                     <Table.HeaderCell scope="col">Roller</Table.HeaderCell>
                                 </Table.Row>
                             </Table.Header>
@@ -62,7 +64,7 @@ const MoteDetaljer = ({ aktivitet }: Props) => {
                                     return (
                                         <Table.Row key={`${deltaker.navn + deltaker.roller}`}>
                                             <Table.DataCell className="wrap-anywhere">{navn}</Table.DataCell>
-                                            <Table.DataCell>{roller}</Table.DataCell>
+                                            <Table.DataCell className="wrap-anywhere">{roller}</Table.DataCell>
                                         </Table.Row>
                                     );
                                 })}
