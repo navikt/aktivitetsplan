@@ -71,17 +71,18 @@ describe('MoteDetaljer', () => {
         ]);
     });
 
-    it('viser tolkens rolle med tomt navnefelt når backend har visket ut navnet', () => {
+    it.each(['', 'Test Tolk'])('viser en strek i stedet for tolkens navn for brukeren (navn: %s)', (navn) => {
         render(
             <MoteDetaljer
                 aktivitet={enMoteAktivitet({
-                    motedeltakere: [{ navn: '', roller: [MotedeltakerRolle.TOLK] }],
+                    motedeltakere: [{ navn, roller: [MotedeltakerRolle.TOLK] }],
                 })}
             />,
+            false,
         );
 
         const tabell = within(screen.getByRole('table', { name: 'Deltakere' }));
-        expect(tabell.getAllByRole('cell').map((celle) => celle.textContent)).toEqual(['', 'Tolk']);
+        expect(tabell.getAllByRole('cell').map((celle) => celle.textContent)).toEqual(['—', 'Tolk']);
     });
 
     it.each([undefined, null, []])(

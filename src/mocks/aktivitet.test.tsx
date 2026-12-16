@@ -80,7 +80,7 @@ describe('Møtedeltakere i mockdata', () => {
             '',
             'Test Veileder',
             'Veileder',
-            'Test Tolk',
+            '—',
             'Tolk',
         ]);
     });
