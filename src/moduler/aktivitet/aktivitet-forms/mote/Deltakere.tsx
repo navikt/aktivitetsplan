@@ -17,6 +17,7 @@ import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
 import {
     MotedeltakerRolle,
     motedeltakerRoller,
+    motedeltakerRollerMedVeileder,
     motedeltakerRolleTekst,
 } from '../../../../datatypes/internAktivitetTypes';
 import type { MoteAktivitetFormValuesInner } from './MoteAktivitetForm';
@@ -25,11 +26,6 @@ import { useErVeileder } from '../../../../Provider';
 interface Props {
     brukerNavn?: string;
 }
-
-const veilederRoller = [
-    { label: motedeltakerRolleTekst[MotedeltakerRolle.VEILEDER], value: MotedeltakerRolle.VEILEDER },
-    ...motedeltakerRoller,
-];
 
 const rolleChip = 'min-h-[var(--ax-space-32)] items-center';
 const rolleKolonneInnrykk = 'ps-[var(--ax-space-16)]';
@@ -269,7 +265,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                 </Table>
                 <div>
                     <RolleMeny
-                        roller={veilederRoller}
+                        roller={motedeltakerRollerMedVeileder}
                         velgRolle={leggTilDeltaker}
                         knapp={
                             <Button

@@ -128,14 +128,20 @@ describe('MoteAktivitetForm', () => {
         await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
         await user.click(screen.getByRole('button', { name: 'Legg til deltaker' }));
         expect(screen.queryByRole('row', { name: 'Deltaker 1' })).not.toBeInTheDocument();
+        const ovrigeRoller = ['Tiltaksarrangør', 'Jobbspesialist', 'Tolk', 'Mentor/Fadder'];
+        expect(screen.getAllByRole('menuitem').map((valg) => valg.textContent)).toEqual([
+            'Arbeidsgiver',
+            ...ovrigeRoller,
+            'Veileder',
+            'Annet',
+        ]);
         await user.click(screen.getByRole('menuitem', { name: 'Arbeidsgiver' }));
         await waitFor(() => expect(screen.getByLabelText('Deltakers navn')).toHaveFocus());
         await user.type(screen.getByLabelText('Deltakers navn'), '  Test Deltaker  ');
         const deltaker = within(screen.getByRole('row', { name: 'Deltaker 1' }));
         expect(deltaker.getByRole('button', { name: /Arbeidsgiver/ })).toBeVisible();
         await user.click(deltaker.getByRole('button', { name: 'Legg til rolle for deltaker 1' }));
-        expect(screen.queryByRole('menuitem', { name: 'Veileder' })).not.toBeInTheDocument();
-        expect(screen.queryByRole('menuitem', { name: 'Arbeidsgiver' })).not.toBeInTheDocument();
+        expect(screen.getAllByRole('menuitem').map((valg) => valg.textContent)).toEqual([...ovrigeRoller, 'Annet']);
         await user.click(screen.getByRole('menuitem', { name: 'Mentor/Fadder' }));
         expect(deltaker.getByRole('button', { name: /Mentor\/Fadder/ })).toBeVisible();
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
