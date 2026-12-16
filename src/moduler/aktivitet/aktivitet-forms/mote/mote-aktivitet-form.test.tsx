@@ -117,11 +117,11 @@ describe('MoteAktivitetForm', () => {
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
         fillForm();
         await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
-        await user.click(screen.getByRole('button', { name: 'Legg til annen deltaker' }));
+        await user.click(screen.getByRole('button', { name: 'Legg til ekstern deltaker' }));
         expect(screen.getByLabelText('Deltakers navn')).toHaveFocus();
         await user.type(screen.getByLabelText('Deltakers navn'), '  Test Deltaker  ');
         await user.click(screen.getByRole('combobox', { name: 'Deltakers roller' }));
-        const deltaker = within(screen.getByRole('group', { name: 'Deltaker 1' }));
+        const deltaker = within(screen.getByRole('row', { name: 'Deltaker 1' }));
         expect(deltaker.queryByRole('option', { name: 'Veileder' })).not.toBeInTheDocument();
         expect(deltaker.queryByText('Veileder', { exact: true })).not.toBeInTheDocument();
         await user.click(deltaker.getByRole('option', { name: 'Arbeidsgiver' }));
@@ -150,7 +150,7 @@ describe('MoteAktivitetForm', () => {
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
         fillForm();
         await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
-        await user.click(screen.getByRole('button', { name: 'Legg til annen deltaker' }));
+        await user.click(screen.getByRole('button', { name: 'Legg til ekstern deltaker' }));
         await user.type(screen.getByLabelText('Deltakers navn'), 'Test Deltaker');
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
@@ -173,11 +173,9 @@ describe('MoteAktivitetForm', () => {
         ).toBeVisible();
         await user.click(tolkInformasjon);
         expect(tolkInformasjon).toHaveAttribute('aria-expanded', 'false');
-        await user.click(screen.getByRole('button', { name: 'Legg til annen deltaker' }));
+        await user.click(screen.getByRole('button', { name: 'Legg til ekstern deltaker' }));
         await user.click(screen.getByRole('combobox', { name: 'Deltakers roller' }));
-        await user.click(
-            within(screen.getByRole('group', { name: 'Deltaker 1' })).getByRole('option', { name: 'Tolk' }),
-        );
+        await user.click(within(screen.getByRole('row', { name: 'Deltaker 1' })).getByRole('option', { name: 'Tolk' }));
         await user.keyboard('{Escape}');
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
         expect(screen.getByRole('link', { name: 'Du må fylle ut navn på deltakeren' })).toHaveAttribute(
@@ -192,12 +190,12 @@ describe('MoteAktivitetForm', () => {
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
         fillForm();
         await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
-        await user.click(screen.getByRole('button', { name: 'Legg til annen deltaker' }));
+        await user.click(screen.getByRole('button', { name: 'Legg til ekstern deltaker' }));
         await user.type(screen.getByLabelText('Deltakers navn'), 'Skal fjernes');
         await user.click(screen.getByRole('button', { name: 'Fjern deltaker 1' }));
         expect(screen.queryByDisplayValue('Skal fjernes')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Legg til annen deltaker' })).toHaveFocus();
-        await user.click(screen.getByRole('button', { name: 'Legg til annen deltaker' }));
+        expect(screen.getByRole('button', { name: 'Legg til ekstern deltaker' })).toHaveFocus();
+        await user.click(screen.getByRole('button', { name: 'Legg til ekstern deltaker' }));
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
         expect(onSubmit).toHaveBeenCalledWith(
@@ -226,14 +224,16 @@ describe('MoteAktivitetForm', () => {
         );
         expect(screen.getByRole('textbox', { name: 'Veileder 1' })).toHaveValue('Opprinnelig Veileder');
         expect(screen.getByRole('textbox', { name: 'Veileder 2' })).toHaveValue('Lagret Veleider');
-        const deltakere = within(screen.getByRole('group', { name: 'Deltakere' }));
+        const deltakere = within(screen.getByRole('table', { name: 'Deltakere' }));
+        expect(deltakere.getByRole('columnheader', { name: 'Navn' })).toBeVisible();
+        expect(deltakere.getByRole('columnheader', { name: 'Roller' })).toBeVisible();
         expect(deltakere.getAllByRole('textbox').map((felt) => (felt as HTMLInputElement).value)).toEqual([
             'Test Bruker',
             'Opprinnelig Veileder',
             'Lagret Veleider',
             'Test Arbeidsgiver',
         ]);
-        const veileder = within(screen.getByRole('group', { name: 'Veileder 1' }));
+        const veileder = within(deltakere.getByRole('row', { name: 'Veileder 1' }));
         expect(veileder.getByRole('button', { name: /^Veileder\b/ })).toBeVisible();
         expect(veileder.getByRole('button', { name: /Jobbspesialist/ })).toBeInTheDocument();
         expect(veileder.getByRole('combobox')).toHaveAccessibleDescription('Rollen Veileder beholdes ved lagring.');
@@ -247,13 +247,13 @@ describe('MoteAktivitetForm', () => {
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
         fillForm();
         await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
-        const leggTilVeileder = screen.getByRole('button', { name: 'Legg til flere veiledere' });
+        const leggTilVeileder = screen.getByRole('button', { name: 'Legg til intern deltaker' });
         await user.click(leggTilVeileder);
         const ekstraVeileder = screen.getByRole('textbox', { name: 'Veileder 2' });
         expect(ekstraVeileder).toHaveFocus();
         await user.type(ekstraVeileder, '  Ekstra Veileder  ');
-        const ekstraRad = within(screen.getByRole('group', { name: 'Veileder 2' }));
-        expect(ekstraRad.getByLabelText('Veilederens roller')).toBeVisible();
+        const ekstraRad = within(screen.getByRole('row', { name: 'Veileder 2' }));
+        expect(ekstraRad.getByRole('combobox', { name: 'Veilederens roller' })).toBeVisible();
         const valgtVeilederrolle = ekstraRad.getByRole('button', { name: /^Veileder\b/ });
         expect(valgtVeilederrolle).toBeVisible();
         await user.click(valgtVeilederrolle);
