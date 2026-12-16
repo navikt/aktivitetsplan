@@ -313,11 +313,16 @@ describe('MoteAktivitetForm', () => {
                 roller: [MotedeltakerRolle.BRUKER],
             };
             const deltakerMedSammeNavn = { navn: 'Lagret Veileder', roller: [MotedeltakerRolle.ARBEIDSGIVER] };
+            const fraDato = addDays(new Date(), 1);
             mountWithIntl(
                 <MoteAktivitetForm
                     onSubmit={onSubmit}
                     dirtyRef={dirtyRef}
-                    aktivitet={enMoteAktivitet({ motedeltakere: [bruker, veileder, deltakerMedSammeNavn] })}
+                    aktivitet={enMoteAktivitet({
+                        fraDato: fraDato.toISOString(),
+                        tilDato: addMinutes(fraDato, 45).toISOString(),
+                        motedeltakere: [bruker, veileder, deltakerMedSammeNavn],
+                    })}
                 />,
             );
             expect(screen.getByLabelText('Bruker')).toHaveValue('Test Bruker');
