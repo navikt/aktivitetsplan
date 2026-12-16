@@ -8,6 +8,7 @@ import {
     ByRoleMatcher,
     ByRoleOptions,
     within,
+    waitFor,
     SelectorMatcherOptions,
     Matcher,
 } from '@testing-library/react';
@@ -51,6 +52,17 @@ const initialState: any = {
 
 const dirtyRef = { current: false };
 const store = configureStore({ reducer: rootReducer, preloadedState: initialState as any });
+
+const velgDeltakerrolle = async (user: ReturnType<typeof userEvent.setup>, rolle: string) => {
+    await user.click(screen.getByRole('button', { name: 'Legg til deltaker' }));
+    await user.click(screen.getByRole('menuitem', { name: rolle }));
+    await waitFor(() =>
+        expect(document.activeElement).toHaveAttribute(
+            'name',
+            expect.stringMatching(/^(deltakere|veiledere)\.\d+\.navn$/),
+        ),
+    );
+};
 
 function mountWithIntl(node: any, erVeileder = true, testStore = store): RenderResult {
     return render(
@@ -107,6 +119,8 @@ describe('MoteAktivitetForm', () => {
 
         expect(screen.getByLabelText('Bruker')).toHaveAttribute('readonly');
         expect(screen.getByLabelText('Bruker')).toHaveValue('Test Bruker');
+        const brukerroller = within(screen.getByRole('list', { name: 'Roller for bruker' }));
+        expect(brukerroller.getByText('Bruker')).toBeVisible();
         expect(screen.getByRole('textbox', { name: 'Veileder 1' })).toHaveValue('Test Veileder');
         expect(screen.queryByRole('button', { name: /Fjern/ })).not.toBeInTheDocument();
     });
@@ -117,16 +131,18 @@ describe('MoteAktivitetForm', () => {
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
         fillForm();
         await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
-        await user.click(screen.getByRole('button', { name: 'Legg til ekstern deltaker' }));
-        expect(screen.getByLabelText('Deltakers navn')).toHaveFocus();
+        await user.click(screen.getByRole('button', { name: 'Legg til deltaker' }));
+        expect(screen.queryByRole('row', { name: 'Deltaker 1' })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('menuitem', { name: 'Arbeidsgiver' }));
+        await waitFor(() => expect(screen.getByLabelText('Deltakers navn')).toHaveFocus());
         await user.type(screen.getByLabelText('Deltakers navn'), '  Test Deltaker  ');
-        await user.click(screen.getByRole('combobox', { name: 'Deltakers roller' }));
         const deltaker = within(screen.getByRole('row', { name: 'Deltaker 1' }));
-        expect(deltaker.queryByRole('option', { name: 'Veileder' })).not.toBeInTheDocument();
-        expect(deltaker.queryByText('Veileder', { exact: true })).not.toBeInTheDocument();
-        await user.click(deltaker.getByRole('option', { name: 'Arbeidsgiver' }));
-        await user.click(deltaker.getByRole('option', { name: 'Mentor/Fadder' }));
-        await user.keyboard('{Escape}');
+        expect(deltaker.getByRole('button', { name: /Arbeidsgiver/ })).toBeVisible();
+        await user.click(deltaker.getByRole('button', { name: 'Legg til rolle for deltaker 1' }));
+        expect(screen.queryByRole('menuitem', { name: 'Veileder' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', { name: 'Arbeidsgiver' })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('menuitem', { name: 'Mentor/Fadder' }));
+        expect(deltaker.getByRole('button', { name: /Mentor\/Fadder/ })).toBeVisible();
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
         expect(onSubmit).toHaveBeenCalledWith(
@@ -150,14 +166,19 @@ describe('MoteAktivitetForm', () => {
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
         fillForm();
         await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
-        await user.click(screen.getByRole('button', { name: 'Legg til ekstern deltaker' }));
+        await velgDeltakerrolle(user, 'Arbeidsgiver');
         await user.type(screen.getByLabelText('Deltakers navn'), 'Test Deltaker');
+        const fjernRolle = screen.getByRole('button', { name: /Arbeidsgiver/ });
+        await user.click(fjernRolle);
+        expect(fjernRolle).not.toBeInTheDocument();
+        const leggTilRolle = screen.getByRole('button', { name: 'Legg til rolle for deltaker 1' });
+        expect(leggTilRolle).toHaveFocus();
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
         expect(onSubmit).not.toHaveBeenCalled();
         expect(screen.getByRole('link', { name: 'Du må velge minst én rolle for deltakeren' })).toHaveAttribute(
             'href',
-            `#${screen.getByRole('combobox', { name: 'Deltakers roller' }).id}`,
+            `#${leggTilRolle.id}`,
         );
     });
 
@@ -173,10 +194,7 @@ describe('MoteAktivitetForm', () => {
         ).toBeVisible();
         await user.click(tolkInformasjon);
         expect(tolkInformasjon).toHaveAttribute('aria-expanded', 'false');
-        await user.click(screen.getByRole('button', { name: 'Legg til ekstern deltaker' }));
-        await user.click(screen.getByRole('combobox', { name: 'Deltakers roller' }));
-        await user.click(within(screen.getByRole('row', { name: 'Deltaker 1' })).getByRole('option', { name: 'Tolk' }));
-        await user.keyboard('{Escape}');
+        await velgDeltakerrolle(user, 'Tolk');
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
         expect(screen.getByRole('link', { name: 'Du må fylle ut navn på deltakeren' })).toHaveAttribute(
             'href',
@@ -190,12 +208,13 @@ describe('MoteAktivitetForm', () => {
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
         fillForm();
         await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
-        await user.click(screen.getByRole('button', { name: 'Legg til ekstern deltaker' }));
+        await velgDeltakerrolle(user, 'Arbeidsgiver');
         await user.type(screen.getByLabelText('Deltakers navn'), 'Skal fjernes');
         await user.click(screen.getByRole('button', { name: 'Fjern deltaker 1' }));
         expect(screen.queryByDisplayValue('Skal fjernes')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Legg til ekstern deltaker' })).toHaveFocus();
-        await user.click(screen.getByRole('button', { name: 'Legg til ekstern deltaker' }));
+        expect(screen.getByRole('button', { name: 'Legg til deltaker' })).toHaveFocus();
+        await user.keyboard('{Enter}{Escape}');
+        expect(screen.queryByRole('row', { name: 'Deltaker 1' })).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
         expect(onSubmit).toHaveBeenCalledWith(
@@ -234,10 +253,12 @@ describe('MoteAktivitetForm', () => {
             'Test Arbeidsgiver',
         ]);
         const veileder = within(deltakere.getByRole('row', { name: 'Veileder 1' }));
-        expect(veileder.getByRole('button', { name: /^Veileder\b/ })).toBeVisible();
+        expect(veileder.getByText('Veileder', { exact: true })).toBeVisible();
+        expect(veileder.queryByRole('button', { name: /^Veileder\b/ })).not.toBeInTheDocument();
         expect(veileder.getByRole('button', { name: /Jobbspesialist/ })).toBeInTheDocument();
-        expect(veileder.getByRole('combobox')).toHaveAccessibleDescription('Rollen Veileder beholdes ved lagring.');
-        expect(screen.getByRole('button', { name: /Arbeidsgiver/ })).toBeInTheDocument();
+        const arbeidsgiverroller = within(deltakere.getByRole('list', { name: 'Roller for deltaker 1' }));
+        const [forsteRolle] = arbeidsgiverroller.getAllByRole('listitem');
+        expect(within(forsteRolle).getByRole('button', { name: /Arbeidsgiver/ })).toBeInTheDocument();
         expect(dirtyRef.current).toBe(false);
     });
 
@@ -247,27 +268,20 @@ describe('MoteAktivitetForm', () => {
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
         fillForm();
         await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
-        const leggTilVeileder = screen.getByRole('button', { name: 'Legg til intern deltaker' });
-        await user.click(leggTilVeileder);
+        await velgDeltakerrolle(user, 'Veileder');
         const ekstraVeileder = screen.getByRole('textbox', { name: 'Veileder 2' });
         expect(ekstraVeileder).toHaveFocus();
         await user.type(ekstraVeileder, '  Ekstra Veileder  ');
         const ekstraRad = within(screen.getByRole('row', { name: 'Veileder 2' }));
-        expect(ekstraRad.getByRole('combobox', { name: 'Veilederens roller' })).toBeVisible();
-        const valgtVeilederrolle = ekstraRad.getByRole('button', { name: /^Veileder\b/ });
-        expect(valgtVeilederrolle).toBeVisible();
-        await user.click(valgtVeilederrolle);
-        expect(ekstraRad.queryByRole('button', { name: /^Veileder\b/ })).not.toBeInTheDocument();
-        await user.click(ekstraRad.getByRole('combobox', { name: 'Veilederens roller' }));
-        expect(ekstraRad.getByRole('option', { name: 'Veileder' })).toBeInTheDocument();
-        await user.click(ekstraRad.getByRole('option', { name: 'Jobbspesialist' }));
-        await user.keyboard('{Escape}');
+        expect(ekstraRad.getByText('Veileder', { exact: true })).toBeVisible();
+        await user.click(ekstraRad.getByRole('button', { name: 'Legg til rolle for veileder 2' }));
+        await user.click(screen.getByRole('menuitem', { name: 'Jobbspesialist' }));
         expect(screen.queryByRole('button', { name: 'Fjern veileder 1' })).not.toBeInTheDocument();
-        await user.click(leggTilVeileder);
+        await velgDeltakerrolle(user, 'Veileder');
         await user.type(screen.getByRole('textbox', { name: 'Veileder 3' }), 'Skal fjernes');
         await user.click(screen.getByRole('button', { name: 'Fjern veileder 3' }));
         expect(ekstraVeileder).toHaveFocus();
-        await user.click(leggTilVeileder);
+        await velgDeltakerrolle(user, 'Veileder');
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
         expect(onSubmit).toHaveBeenCalledWith(

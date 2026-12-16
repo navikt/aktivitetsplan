@@ -1,6 +1,17 @@
 import { PlusIcon, TrashIcon } from '@navikt/aksel-icons';
-import { BodyShort, Button, Fieldset, HStack, ReadMore, Table, TextField, VStack } from '@navikt/ds-react';
-import React, { useRef, useState } from 'react';
+import {
+    ActionMenu,
+    Button,
+    Chips,
+    ErrorMessage,
+    Fieldset,
+    ReadMore,
+    Table,
+    Tag,
+    TextField,
+    VStack,
+} from '@navikt/ds-react';
+import React, { type ReactElement, useRef, useState } from 'react';
 import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
 
 import {
@@ -10,7 +21,6 @@ import {
 } from '../../../../datatypes/internAktivitetTypes';
 import type { MoteAktivitetFormValuesInner } from './MoteAktivitetForm';
 import { useErVeileder } from '../../../../Provider';
-import { UNSAFE_Combobox as Combobox } from '@navikt/ds-react';
 
 interface Props {
     brukerNavn?: string;
@@ -20,6 +30,43 @@ const veilederRoller = [
     { label: motedeltakerRolleTekst[MotedeltakerRolle.VEILEDER], value: MotedeltakerRolle.VEILEDER },
     ...motedeltakerRoller,
 ];
+
+const rollebrikkerKlasse = 'min-h-[var(--ax-space-32)] items-center';
+const rollekolonneInnrykk = 'ps-[var(--ax-space-16)]';
+
+const FastRollebrikke = ({ rolle }: { rolle: MotedeltakerRolle.BRUKER | MotedeltakerRolle.VEILEDER }) => (
+    <Tag
+        variant="moderate"
+        data-color="neutral"
+        size="small"
+        className="flex rounded-full px-[var(--ax-space-8)] [font:inherit] [letter-spacing:inherit]"
+    >
+        {motedeltakerRolleTekst[rolle]}
+    </Tag>
+);
+
+const Rollemeny = ({
+    knapp,
+    roller,
+    velgRolle,
+}: {
+    knapp: ReactElement;
+    roller: readonly { label: string; value: MotedeltakerRolle }[];
+    velgRolle: (rolle: MotedeltakerRolle) => void;
+}) => (
+    <ActionMenu>
+        <ActionMenu.Trigger>{knapp}</ActionMenu.Trigger>
+        <ActionMenu.Content>
+            <ActionMenu.Group label="Velg rolle">
+                {roller.map(({ label, value }) => (
+                    <ActionMenu.Item key={value} onSelect={() => velgRolle(value)}>
+                        {label}
+                    </ActionMenu.Item>
+                ))}
+            </ActionMenu.Group>
+        </ActionMenu.Content>
+    </ActionMenu>
+);
 
 const Deltakere = ({ brukerNavn }: Props) => {
     const erInnloggetVeileder = useErVeileder();
@@ -34,9 +81,27 @@ const Deltakere = ({ brukerNavn }: Props) => {
     const leggTilRef = useRef<HTMLButtonElement>(null);
     const [status, setStatus] = useState('');
 
+    const leggTilDeltaker = (rolle: MotedeltakerRolle) => {
+        const erVeileder = rolle === MotedeltakerRolle.VEILEDER;
+        const index = erVeileder ? veiledere.fields.length : fields.length;
+        const gruppe = erVeileder ? 'veiledere' : 'deltakere';
+        const nyDeltaker = { navn: '', roller: [rolle] };
+        const fokus = { focusName: `${gruppe}.${index}.navn` };
+        // Aksel flytter fokus tilbake til menyknappen ved lukking. Legg til raden etterpå.
+        setTimeout(() => {
+            if (erVeileder) {
+                veiledere.append(nyDeltaker, fokus);
+            } else {
+                append(nyDeltaker, fokus);
+            }
+            setStatus(
+                `${erVeileder ? 'Veileder' : 'Deltaker'} ${index + 1} lagt til som ${motedeltakerRolleTekst[rolle]}`,
+            );
+        }, 0);
+    };
+
     const visRad = (gruppe: 'veiledere' | 'deltakere', id: string, index: number, fjern?: () => void) => {
         const erVeileder = gruppe === 'veiledere';
-        const rollevalg = erVeileder ? veilederRoller : motedeltakerRoller;
         const radnavn = erVeileder ? `Veileder ${index + 1}` : `Deltaker ${index + 1}`;
         const rolleId = `${gruppe}.${index}.roller` as const;
         return (
@@ -51,38 +116,75 @@ const Deltakere = ({ brukerNavn }: Props) => {
                         error={errors[gruppe]?.[index]?.navn?.message}
                     />
                 </Table.DataCell>
-                <Table.DataCell>
+                <Table.DataCell className={`align-middle ${rollekolonneInnrykk}`}>
                     <Controller
                         control={control}
                         name={rolleId}
-                        render={({ field: rolleField, fieldState }) => (
-                            <Combobox
-                                className="[&_li:has(>.motedeltaker-rolleinput)]:[flex:1_1_3ch] [&_li:has(>.motedeltaker-rolleinput)]:[min-width:0]"
-                                inputClassName="motedeltaker-rolleinput [min-width:0]"
-                                id={rolleId}
-                                error={fieldState.error?.message}
-                                size="small"
-                                label={erVeileder ? 'Veilederens roller' : 'Deltakers roller'}
-                                hideLabel
-                                isMultiSelect
-                                description={
-                                    erVeileder && index === 0 ? 'Rollen Veileder beholdes ved lagring.' : undefined
-                                }
-                                options={rollevalg}
-                                selectedOptions={rollevalg.filter((option) => rolleField.value.includes(option.value))}
-                                onToggleSelected={(value, isSelected) => {
-                                    const rolle = rollevalg.find((option) => option.value === value)?.value;
-                                    if (!rolle) return;
-                                    rolleField.onChange(
-                                        isSelected
-                                            ? [...rolleField.value, rolle]
-                                            : rolleField.value.filter((r) => r !== rolle),
-                                    );
-                                }}
-                                onBlur={rolleField.onBlur}
-                                ref={rolleField.ref}
-                            />
-                        )}
+                        render={({ field: rolleField, fieldState }) => {
+                            const valgteRoller = motedeltakerRoller.filter(({ value }) =>
+                                rolleField.value.includes(value),
+                            );
+                            const ledigeRoller = motedeltakerRoller.filter(
+                                ({ value }) => !rolleField.value.includes(value),
+                            );
+                            const feil = fieldState.error?.message;
+
+                            return (
+                                <>
+                                    <Chips
+                                        size="small"
+                                        className={rollebrikkerKlasse}
+                                        aria-label={`Roller for ${radnavn.toLowerCase()}`}
+                                    >
+                                        {/* Chips lager en li også for null og false, men ikke for en tom liste. */}
+                                        {erVeileder ? <FastRollebrikke rolle={MotedeltakerRolle.VEILEDER} /> : []}
+                                        {valgteRoller.map(({ label, value }) => (
+                                            <Chips.Removable
+                                                key={value}
+                                                onClick={() => {
+                                                    rolleField.onChange(
+                                                        rolleField.value.filter((rolle) => rolle !== value),
+                                                    );
+                                                    setFocus(ledigeRoller.length ? rolleId : `${gruppe}.${index}.navn`);
+                                                    setStatus(`${label} fjernet fra ${radnavn.toLowerCase()}`);
+                                                }}
+                                            >
+                                                {label}
+                                            </Chips.Removable>
+                                        ))}
+                                        <Rollemeny
+                                            roller={ledigeRoller}
+                                            velgRolle={(rolle) => {
+                                                rolleField.onChange([...rolleField.value, rolle]);
+                                                if (ledigeRoller.length === 1) setFocus(`${gruppe}.${index}.navn`);
+                                                setStatus(
+                                                    `${motedeltakerRolleTekst[rolle]} lagt til for ${radnavn.toLowerCase()}`,
+                                                );
+                                            }}
+                                            knapp={
+                                                <Button
+                                                    id={rolleId}
+                                                    ref={rolleField.ref}
+                                                    onBlur={rolleField.onBlur}
+                                                    type="button"
+                                                    variant="tertiary"
+                                                    size="small"
+                                                    disabled={ledigeRoller.length === 0}
+                                                    icon={<PlusIcon aria-hidden />}
+                                                    aria-label={`Legg til rolle for ${radnavn.toLowerCase()}`}
+                                                    aria-describedby={feil ? `${rolleId}-feil` : undefined}
+                                                />
+                                            }
+                                        />
+                                    </Chips>
+                                    {feil && (
+                                        <ErrorMessage id={`${rolleId}-feil`} size="small">
+                                            {feil}
+                                        </ErrorMessage>
+                                    )}
+                                </>
+                            );
+                        }}
                     />
                 </Table.DataCell>
                 <Table.DataCell className="text-right">
@@ -114,7 +216,9 @@ const Deltakere = ({ brukerNavn }: Props) => {
                             <Table.HeaderCell scope="col" className="w-[40%]">
                                 Navn
                             </Table.HeaderCell>
-                            <Table.HeaderCell scope="col">Roller</Table.HeaderCell>
+                            <Table.HeaderCell scope="col" className={rollekolonneInnrykk}>
+                                Roller
+                            </Table.HeaderCell>
                             <Table.HeaderCell scope="col" className="w-12">
                                 <span className="sr-only">Handlinger</span>
                             </Table.HeaderCell>
@@ -132,8 +236,10 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                     readOnly
                                 />
                             </Table.DataCell>
-                            <Table.DataCell>
-                                <BodyShort size="small">Bruker</BodyShort>
+                            <Table.DataCell className={`align-middle ${rollekolonneInnrykk}`}>
+                                <Chips size="small" className={rollebrikkerKlasse} aria-label="Roller for bruker">
+                                    <FastRollebrikke rolle={MotedeltakerRolle.BRUKER} />
+                                </Chips>
                             </Table.DataCell>
                             <Table.DataCell />
                         </Table.Row>
@@ -162,37 +268,23 @@ const Deltakere = ({ brukerNavn }: Props) => {
                         )}
                     </Table.Body>
                 </Table>
-                <HStack gap="space-8">
-                    <Button
-                        type="button"
-                        size="small"
-                        variant="secondary"
-                        icon={<PlusIcon aria-hidden />}
-                        onClick={() => {
-                            const index = veiledere.fields.length;
-                            veiledere.append(
-                                { navn: '', roller: [MotedeltakerRolle.VEILEDER] },
-                                { focusName: `veiledere.${index}.navn` },
-                            );
-                            setStatus(`Veileder ${index + 1} lagt til`);
-                        }}
-                    >
-                        Legg til intern deltaker
-                    </Button>
-                    <Button
-                        ref={leggTilRef}
-                        type="button"
-                        size="small"
-                        variant="secondary"
-                        icon={<PlusIcon aria-hidden />}
-                        onClick={() => {
-                            append({ navn: '', roller: [] }, { focusName: `deltakere.${fields.length}.navn` });
-                            setStatus(`Deltaker ${fields.length + 1} lagt til`);
-                        }}
-                    >
-                        Legg til ekstern deltaker
-                    </Button>
-                </HStack>
+                <div>
+                    <Rollemeny
+                        roller={veilederRoller}
+                        velgRolle={leggTilDeltaker}
+                        knapp={
+                            <Button
+                                ref={leggTilRef}
+                                type="button"
+                                size="small"
+                                variant="secondary"
+                                icon={<PlusIcon aria-hidden />}
+                            >
+                                Legg til deltaker
+                            </Button>
+                        }
+                    />
+                </div>
                 <ReadMore header="Om tolk som deltaker" size="small">
                     Du kan trygt legge til tolk. Navnet på tolk vises ikke for andre enn Nav.
                 </ReadMore>
