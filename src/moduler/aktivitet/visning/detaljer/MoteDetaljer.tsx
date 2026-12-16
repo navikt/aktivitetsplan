@@ -3,7 +3,7 @@ import React from 'react';
 
 import { MOTE_TYPE } from '../../../../constant';
 import { AlleAktiviteter } from '../../../../datatypes/aktivitetTypes';
-import { MotedeltakerRolle, motedeltakerRolleTekst } from '../../../../datatypes/internAktivitetTypes';
+import { Motedeltaker, MotedeltakerRolle, motedeltakerRolleTekst } from '../../../../datatypes/internAktivitetTypes';
 import { useErVeileder } from '../../../../Provider';
 import { formaterDatoManed, norskTidSuffix } from '../../../../utils/dateUtils';
 import { kanalMap } from '../../../../utils/textMappers';
@@ -14,6 +14,11 @@ interface Props {
     aktivitet: AlleAktiviteter;
 }
 
+const deltakerPrioritet = ({ roller }: Motedeltaker) => {
+    if (roller.includes(MotedeltakerRolle.BRUKER)) return 0;
+    return roller.includes(MotedeltakerRolle.VEILEDER) ? 1 : 2;
+};
+
 const MoteDetaljer = ({ aktivitet }: Props) => {
     const erVeileder = useErVeileder();
     if (aktivitet.type !== MOTE_TYPE) {
@@ -21,7 +26,9 @@ const MoteDetaljer = ({ aktivitet }: Props) => {
     }
 
     const moteTid = beregnKlokkeslettVarighet(aktivitet);
-    const motedeltakere = aktivitet.motedeltakere ?? [];
+    const motedeltakere = (aktivitet.motedeltakere ?? []).toSorted(
+        (a, b) => deltakerPrioritet(a) - deltakerPrioritet(b),
+    );
 
     return (
         <>

@@ -30,7 +30,6 @@ import { useSelector } from 'react-redux';
 import { selectVeilederNavn } from '../../../veileder/veileder-selector';
 import { selectBrukerFulltNavn } from '../../aktivitet-slice';
 import Deltakere from './Deltakere';
-import Veiledere from './Veiledere';
 import { delOppMotedeltakere, deltakereSchema, samleMotedeltakere, veiledereSchema } from './motedeltakere';
 
 const schema = (startTekst: string, erMotedeltakereEnabled: boolean) =>
@@ -207,12 +206,7 @@ const MoteAktivitetForm = (props: Props) => {
                             error={errors.klokkeslett && errors.klokkeslett.message}
                         />
                     </div>
-                    {erMotedeltakereEnabled && (
-                        <>
-                            <Veiledere />
-                            <Deltakere brukerNavn={brukerNavn} />
-                        </>
-                    )}
+                    {erMotedeltakereEnabled && <Deltakere brukerNavn={brukerNavn} />}
                     <Select
                         label="Varighet (obligatorisk)"
                         {...register('varighet', { valueAsNumber: true })}

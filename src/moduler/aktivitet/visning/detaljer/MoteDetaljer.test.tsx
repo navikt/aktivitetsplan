@@ -28,18 +28,22 @@ describe('MoteDetaljer', () => {
         expect(screen.getAllByRole('listitem')[0].textContent).toBe(navn);
     });
 
-    it('viser deltakerne under en seksjonstittel, uten kulepunkt eller innrykk', () => {
+    it('viser bruker, veiledere og øvrige deltakere i riktig rekkefølge uten kulepunkt eller innrykk', () => {
         render(
             <MoteDetaljer
                 aktivitet={enMoteAktivitet({
                     motedeltakere: [
-                        { navn: 'Lagret Bruker', roller: [MotedeltakerRolle.BRUKER] },
-                        { navn: 'Test Veileder', roller: [MotedeltakerRolle.VEILEDER] },
                         {
                             navn: 'Test Arbeidsgiver',
                             roller: [MotedeltakerRolle.ARBEIDSGIVER, MotedeltakerRolle.MENTOR_FADDER],
                         },
+                        { navn: 'Test Veileder', roller: [MotedeltakerRolle.VEILEDER] },
+                        { navn: 'Lagret Bruker', roller: [MotedeltakerRolle.BRUKER] },
                         { navn: 'Test Tolk', roller: [MotedeltakerRolle.TOLK] },
+                        {
+                            navn: 'Ekstra Veileder',
+                            roller: [MotedeltakerRolle.VEILEDER, MotedeltakerRolle.JOBBSPESIALIST],
+                        },
                     ],
                 })}
             />,
@@ -55,6 +59,7 @@ describe('MoteDetaljer', () => {
         ).toEqual([
             'Lagret Bruker',
             'Test Veileder (Veileder)',
+            'Ekstra Veileder (Veileder, Jobbspesialist)',
             'Test Arbeidsgiver (Arbeidsgiver, Mentor/Fadder)',
             'Test Tolk (Tolk)',
         ]);
