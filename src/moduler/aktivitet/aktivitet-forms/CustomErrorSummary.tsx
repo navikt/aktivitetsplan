@@ -38,7 +38,21 @@ const CustomErrorSummary = <T extends FieldValues>(props: Props<T>) => {
                     (err.ref as { name: string })?.name ??
                     (err.ref ? err.path : undefined);
                 return (
-                    <ErrorSummary.Item href={refId ? `#${refId}` : undefined} key={index}>
+                    <ErrorSummary.Item
+                        href={refId ? `#${refId}` : undefined}
+                        key={index}
+                        onClick={(event) => {
+                            if (!refId || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+                            const root = event.currentTarget.getRootNode();
+                            if (!(root instanceof Document || root instanceof ShadowRoot)) return;
+                            const field = root.getElementById(refId);
+                            if (!field) return;
+
+                            field.focus();
+                            if (root.activeElement === field) event.preventDefault();
+                        }}
+                    >
                         {err.message}
                     </ErrorSummary.Item>
                 );
