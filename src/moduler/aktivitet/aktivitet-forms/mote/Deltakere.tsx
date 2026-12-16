@@ -31,21 +31,21 @@ const veilederRoller = [
     ...motedeltakerRoller,
 ];
 
-const rollebrikkerKlasse = 'min-h-[var(--ax-space-32)] items-center';
-const rollekolonneInnrykk = 'ps-[var(--ax-space-16)]';
+const rolleChip = 'min-h-[var(--ax-space-32)] items-center';
+const rolleKolonneInnrykk = 'ps-[var(--ax-space-16)]';
 
-const FastRollebrikke = ({ rolle }: { rolle: MotedeltakerRolle.BRUKER | MotedeltakerRolle.VEILEDER }) => (
+const FastRolleChip = ({ rolle }: { rolle: MotedeltakerRolle.BRUKER | MotedeltakerRolle.VEILEDER }) => (
     <Tag
         variant="moderate"
         data-color="neutral"
         size="small"
-        className="flex rounded-full px-[var(--ax-space-8)] [font:inherit] [letter-spacing:inherit]"
+        className="flex rounded-full px-(--ax-space-8) [font:inherit] tracking-[inherit]"
     >
         {motedeltakerRolleTekst[rolle]}
     </Tag>
 );
 
-const Rollemeny = ({
+const RolleMeny = ({
     knapp,
     roller,
     velgRolle,
@@ -116,7 +116,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                         error={errors[gruppe]?.[index]?.navn?.message}
                     />
                 </Table.DataCell>
-                <Table.DataCell className={`align-middle ${rollekolonneInnrykk}`}>
+                <Table.DataCell className={`align-middle ${rolleKolonneInnrykk}`}>
                     <Controller
                         control={control}
                         name={rolleId}
@@ -133,11 +133,10 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                 <>
                                     <Chips
                                         size="small"
-                                        className={rollebrikkerKlasse}
+                                        className={rolleChip}
                                         aria-label={`Roller for ${radnavn.toLowerCase()}`}
                                     >
-                                        {/* Chips lager en li også for null og false, men ikke for en tom liste. */}
-                                        {erVeileder ? <FastRollebrikke rolle={MotedeltakerRolle.VEILEDER} /> : []}
+                                        {erVeileder ? <FastRolleChip rolle={MotedeltakerRolle.VEILEDER} /> : []}
                                         {valgteRoller.map(({ label, value }) => (
                                             <Chips.Removable
                                                 key={value}
@@ -152,7 +151,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                                 {label}
                                             </Chips.Removable>
                                         ))}
-                                        <Rollemeny
+                                        <RolleMeny
                                             roller={ledigeRoller}
                                             velgRolle={(rolle) => {
                                                 rolleField.onChange([...rolleField.value, rolle]);
@@ -216,7 +215,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                             <Table.HeaderCell scope="col" className="w-[40%]">
                                 Navn
                             </Table.HeaderCell>
-                            <Table.HeaderCell scope="col" className={rollekolonneInnrykk}>
+                            <Table.HeaderCell scope="col" className={rolleKolonneInnrykk}>
                                 Roller
                             </Table.HeaderCell>
                             <Table.HeaderCell scope="col" className="w-12">
@@ -236,9 +235,9 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                     readOnly
                                 />
                             </Table.DataCell>
-                            <Table.DataCell className={`align-middle ${rollekolonneInnrykk}`}>
-                                <Chips size="small" className={rollebrikkerKlasse} aria-label="Roller for bruker">
-                                    <FastRollebrikke rolle={MotedeltakerRolle.BRUKER} />
+                            <Table.DataCell className={`align-middle ${rolleKolonneInnrykk}`}>
+                                <Chips size="small" className={rolleChip} aria-label="Roller for bruker">
+                                    <FastRolleChip rolle={MotedeltakerRolle.BRUKER} />
                                 </Chips>
                             </Table.DataCell>
                             <Table.DataCell />
@@ -269,7 +268,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                     </Table.Body>
                 </Table>
                 <div>
-                    <Rollemeny
+                    <RolleMeny
                         roller={veilederRoller}
                         velgRolle={leggTilDeltaker}
                         knapp={
