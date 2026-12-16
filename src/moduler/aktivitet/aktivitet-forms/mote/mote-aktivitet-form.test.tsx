@@ -197,7 +197,7 @@ describe('MoteAktivitetForm', () => {
         );
     });
 
-    it('Skal fjerne deltakere og utelate tomme rader fra innsendte verdier', async () => {
+    it('Skal kreve navn også når siste rolle er fjernet og tillate lagring når raden fjernes', async () => {
         const user = userEvent.setup();
         const onSubmit = vi.fn(() => Promise.resolve());
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
@@ -210,6 +210,14 @@ describe('MoteAktivitetForm', () => {
         expect(screen.getByRole('button', { name: 'Legg til deltaker' })).toHaveFocus();
         await user.keyboard('{Enter}{Escape}');
         expect(screen.queryByRole('row', { name: 'Deltaker 1' })).not.toBeInTheDocument();
+
+        await velgDeltakerrolle(user, 'Arbeidsgiver');
+        const deltaker = within(screen.getByRole('row', { name: 'Deltaker 1' }));
+        await user.click(deltaker.getByRole('button', { name: /Arbeidsgiver/ }));
+        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(deltaker.getByText('Du må fylle ut navn på deltakeren')).toBeVisible();
+        await user.click(deltaker.getByRole('button', { name: 'Fjern deltaker 1' }));
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
         expect(onSubmit).toHaveBeenCalledWith(
@@ -257,7 +265,7 @@ describe('MoteAktivitetForm', () => {
         expect(dirtyRef.current).toBe(false);
     });
 
-    it('Skal legge til og fjerne veiledere og lagre bare utfylte navn', async () => {
+    it('Skal kreve navn på alle veiledere før møtet kan lagres', async () => {
         const user = userEvent.setup();
         const onSubmit = vi.fn(() => Promise.resolve());
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
@@ -277,6 +285,12 @@ describe('MoteAktivitetForm', () => {
         await user.click(screen.getByRole('button', { name: 'Fjern veileder 3' }));
         expect(ekstraVeileder).toHaveFocus();
         await velgDeltakerrolle(user, 'Veileder');
+        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+
+        expect(onSubmit).not.toHaveBeenCalled();
+        const veilederUtenNavn = within(screen.getByRole('row', { name: 'Veileder 3' }));
+        expect(veilederUtenNavn.getByText('Du må fylle ut navn på veilederen')).toBeVisible();
+        await user.click(veilederUtenNavn.getByRole('button', { name: 'Fjern veileder 3' }));
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
         expect(onSubmit).toHaveBeenCalledWith(

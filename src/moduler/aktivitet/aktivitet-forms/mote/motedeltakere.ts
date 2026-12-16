@@ -11,8 +11,8 @@ const deltakerfelt = z.object({
 export const veiledereSchema = (skalValideres: boolean) =>
     z.array(deltakerfelt).superRefine((veiledere, ctx) => {
         if (!skalValideres) return;
-        veiledere.forEach(({ navn, roller }, index) => {
-            if (!navn && (index === 0 || roller.some((rolle) => rolle !== VEILEDER))) {
+        veiledere.forEach(({ navn }, index) => {
+            if (!navn) {
                 ctx.addIssue({
                     code: 'custom',
                     path: [index, 'navn'],
@@ -26,7 +26,7 @@ export const deltakereSchema = (skalValideres: boolean) =>
     z.array(deltakerfelt).superRefine((deltakere, ctx) => {
         if (!skalValideres) return;
         deltakere.forEach(({ navn, roller }, index) => {
-            if (roller.length > 0 && !navn) {
+            if (!navn) {
                 ctx.addIssue({ code: 'custom', path: [index, 'navn'], message: 'Du må fylle ut navn på deltakeren' });
             }
             if (navn && roller.length === 0) {
