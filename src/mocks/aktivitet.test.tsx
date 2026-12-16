@@ -76,8 +76,8 @@ describe('Møtedeltakere i mockdata', () => {
         render(<MoteDetaljer aktivitet={hentet.data.aktivitet} />);
         const tabell = within(screen.getByRole('table', { name: 'Deltakere' }));
         expect(tabell.getAllByRole('cell').map((celle) => celle.textContent)).toEqual([
-            'Du',
-            'Bruker',
+            'Test Bruker',
+            '',
             'Test Veileder',
             'Veileder',
             'Test Tolk',

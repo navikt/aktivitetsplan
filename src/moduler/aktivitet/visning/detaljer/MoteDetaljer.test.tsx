@@ -13,9 +13,9 @@ const render = (node: React.ReactNode, erVeileder = true) => {
 
 describe('MoteDetaljer', () => {
     it.each([
-        { erVeileder: true, navn: 'Lagret Bruker' },
-        { erVeileder: false, navn: 'Du' },
-    ])('viser $navn fra lagret brukerdeltaker (erVeileder=$erVeileder)', ({ erVeileder, navn }) => {
+        { erVeileder: true, rolle: 'Bruker' },
+        { erVeileder: false, rolle: '' },
+    ])('viser lagret brukernavn, men rollen bare for veileder (erVeileder=$erVeileder)', ({ erVeileder, rolle }) => {
         render(
             <MoteDetaljer
                 aktivitet={enMoteAktivitet({
@@ -26,7 +26,7 @@ describe('MoteDetaljer', () => {
         );
 
         const tabell = within(screen.getByRole('table', { name: 'Deltakere' }));
-        expect(tabell.getAllByRole('cell').map((celle) => celle.textContent)).toEqual([navn, 'Bruker']);
+        expect(tabell.getAllByRole('cell').map((celle) => celle.textContent)).toEqual(['Lagret Bruker', rolle]);
     });
 
     it('viser bruker, veiledere og øvrige deltakere i riktig rekkefølge i tabellen', () => {

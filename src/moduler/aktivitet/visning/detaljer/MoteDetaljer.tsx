@@ -56,14 +56,15 @@ const MoteDetaljer = ({ aktivitet }: Props) => {
                             </Table.Header>
                             <Table.Body className="[&>tr>td]:py-[var(--ax-space-8)]">
                                 {motedeltakere.map((deltaker) => {
-                                    const erBruker = deltaker.roller.includes(MotedeltakerRolle.BRUKER);
-                                    const navn = erBruker && !erVeileder ? 'Du' : deltaker.navn.trim();
                                     const roller = deltaker.roller
+                                        .filter((rolle) => erVeileder || rolle !== MotedeltakerRolle.BRUKER)
                                         .map((rolle) => motedeltakerRolleTekst[rolle])
                                         .join(', ');
                                     return (
                                         <Table.Row key={`${deltaker.navn + deltaker.roller}`}>
-                                            <Table.DataCell className="wrap-anywhere">{navn}</Table.DataCell>
+                                            <Table.DataCell className="wrap-anywhere">
+                                                {deltaker.navn.trim()}
+                                            </Table.DataCell>
                                             <Table.DataCell className="wrap-anywhere">{roller}</Table.DataCell>
                                         </Table.Row>
                                     );
