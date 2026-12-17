@@ -10,6 +10,11 @@ let maler: Mal[] = [
         dato: '2017-12-31T09:46:10.971+01:00',
     },
     {
+        mal: 'Jeg vil bli frisk og jobbe i butikk',
+        endretAv: 'NAV',
+        dato: '2020-10-09T09:32:10.971+01:00',
+    },
+    {
         mal: 'Jeg vil bli sjørøver',
         endretAv: 'BRUKER',
         dato: new Date().toISOString(),
