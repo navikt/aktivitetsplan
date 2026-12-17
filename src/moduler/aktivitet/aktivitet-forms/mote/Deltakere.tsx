@@ -142,9 +142,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                                 className={rolleChip}
                                                 aria-label={`Roller for ${radnavn.toLowerCase()}`}
                                             >
-                                                {erVeileder ? (
-                                                    <FastRolleChip rolle={MotedeltakerRolle.VEILEDER} />
-                                                ) : null}
+                                                {erVeileder ? <FastRolleChip rolle={MotedeltakerRolle.VEILEDER} /> : []}
                                                 {valgteRoller.map(({ label, value }) => (
                                                     <Chips.Removable
                                                         key={value}
