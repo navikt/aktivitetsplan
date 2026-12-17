@@ -5,20 +5,21 @@ import {
     Chips,
     ErrorMessage,
     Fieldset,
+    LocalAlert,
     ReadMore,
     Table,
     Tag,
     TextField,
-    VStack,
+    VStack
 } from '@navikt/ds-react';
 import React, { type ReactElement, useRef, useState } from 'react';
-import { Controller, useFieldArray, useFormContext } from 'react-hook-form';
+import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 
 import {
     MotedeltakerRolle,
     motedeltakerRoller,
     motedeltakerRollerMedVeileder,
-    motedeltakerRolleTekst,
+    motedeltakerRolleTekst
 } from '../../../../datatypes/internAktivitetTypes';
 import type { MoteAktivitetFormValuesInner } from './MoteAktivitetForm';
 import { useErVeileder } from '../../../../Provider';
@@ -42,10 +43,10 @@ const FastRolleChip = ({ rolle }: { rolle: MotedeltakerRolle.BRUKER | Motedeltak
 );
 
 const RolleMeny = ({
-    knapp,
-    roller,
-    velgRolle,
-}: {
+                       knapp,
+                       roller,
+                       velgRolle
+                   }: {
     knapp: ReactElement;
     roller: readonly { label: string; value: MotedeltakerRolle }[];
     velgRolle: (rolle: MotedeltakerRolle) => void;
@@ -70,12 +71,15 @@ const Deltakere = ({ brukerNavn }: Props) => {
         control,
         register,
         setFocus,
-        formState: { errors },
+        formState: { errors }
     } = useFormContext<MoteAktivitetFormValuesInner>();
     const { fields, append, remove } = useFieldArray({ control, name: 'deltakere' });
+    const deltakere = useWatch({ control, name: 'deltakere' });
     const veiledere = useFieldArray({ control, name: 'veiledere' });
     const leggTilRef = useRef<HTMLButtonElement>(null);
     const [status, setStatus] = useState('');
+    const medisinskBehandlerIndex =
+        deltakere?.findIndex((deltaker) => deltaker.roller?.includes(MotedeltakerRolle.MEDISINSK_BEHANDLER)) ?? -1;
 
     const leggTilDeltaker = (rolle: MotedeltakerRolle) => {
         const erVeileder = rolle === MotedeltakerRolle.VEILEDER;
@@ -91,112 +95,137 @@ const Deltakere = ({ brukerNavn }: Props) => {
                 append(nyDeltaker, fokus);
             }
             setStatus(
-                `${erVeileder ? 'Veileder' : 'Deltaker'} ${index + 1} lagt til som ${motedeltakerRolleTekst[rolle]}`,
+                `${erVeileder ? 'Veileder' : 'Deltaker'} ${index + 1} lagt til som ${motedeltakerRolleTekst[rolle]}`
             );
         }, 0);
     };
 
-    const visRad = (gruppe: 'veiledere' | 'deltakere', id: string, index: number, fjern?: () => void) => {
+    const visRad = (
+        gruppe: 'veiledere' | 'deltakere',
+        id: string,
+        index: number,
+        fjern?: () => void,
+        visMedisinskBehandlerVarsel = false
+    ) => {
         const erVeileder = gruppe === 'veiledere';
         const radnavn = erVeileder ? `Veileder ${index + 1}` : `Deltaker ${index + 1}`;
         const rolleId = `${gruppe}.${index}.roller` as const;
         return (
             <Table.Row key={id} aria-label={radnavn} className="align-top">
-                <Table.DataCell>
-                    <TextField
-                        id={`deltaker-navn-${id}`}
-                        size="small"
-                        label={erVeileder ? radnavn : 'Deltakers navn'}
-                        hideLabel
-                        {...register(`${gruppe}.${index}.navn`)}
-                        error={errors[gruppe]?.[index]?.navn?.message}
-                    />
-                </Table.DataCell>
-                <Table.DataCell className={`align-top ${rolleKolonneInnrykk}`}>
-                    <Controller
-                        control={control}
-                        name={rolleId}
-                        render={({ field: rolleField, fieldState }) => {
-                            const valgteRoller = motedeltakerRoller.filter(({ value }) =>
-                                rolleField.value.includes(value),
-                            );
-                            const ledigeRoller = motedeltakerRoller.filter(
-                                ({ value }) => !rolleField.value.includes(value),
-                            );
-                            const feil = fieldState.error?.message;
-
-                            return (
-                                <>
-                                    <Chips
-                                        size="small"
-                                        className={rolleChip}
-                                        aria-label={`Roller for ${radnavn.toLowerCase()}`}
-                                    >
-                                        {erVeileder ? <FastRolleChip rolle={MotedeltakerRolle.VEILEDER} /> : []}
-                                        {valgteRoller.map(({ label, value }) => (
-                                            <Chips.Removable
-                                                key={value}
-                                                onClick={() => {
-                                                    rolleField.onChange(
-                                                        rolleField.value.filter((rolle) => rolle !== value),
-                                                    );
-                                                    setFocus(ledigeRoller.length ? rolleId : `${gruppe}.${index}.navn`);
-                                                    setStatus(`${label} fjernet fra ${radnavn.toLowerCase()}`);
-                                                }}
-                                            >
-                                                {label}
-                                            </Chips.Removable>
-                                        ))}
-                                        <RolleMeny
-                                            roller={ledigeRoller}
-                                            velgRolle={(rolle) => {
-                                                rolleField.onChange([...rolleField.value, rolle]);
-                                                if (ledigeRoller.length === 1) setFocus(`${gruppe}.${index}.navn`);
-                                                setStatus(
-                                                    `${motedeltakerRolleTekst[rolle]} lagt til for ${radnavn.toLowerCase()}`,
-                                                );
-                                            }}
-                                            knapp={
-                                                <Button
-                                                    id={rolleId}
-                                                    ref={rolleField.ref}
-                                                    onBlur={rolleField.onBlur}
-                                                    type="button"
-                                                    variant="tertiary"
-                                                    size="small"
-                                                    disabled={ledigeRoller.length === 0}
-                                                    icon={<PlusIcon aria-hidden />}
-                                                    aria-label={`Legg til rolle for ${radnavn.toLowerCase()}`}
-                                                    aria-describedby={feil ? `${rolleId}-feil` : undefined}
-                                                />
-                                            }
-                                        />
-                                    </Chips>
-                                    {feil && (
-                                        <ErrorMessage id={`${rolleId}-feil`} size="small">
-                                            {feil}
-                                        </ErrorMessage>
-                                    )}
-                                </>
-                            );
-                        }}
-                    />
-                </Table.DataCell>
-                <Table.DataCell className="text-right">
-                    {fjern && (
-                        <Button
-                            type="button"
-                            variant="tertiary"
+                <Table.DataCell colSpan={3} className="align-top">
+                    <div className="grid grid-cols-[40%_minmax(0,1fr)_3rem] gap-x-4">
+                        <TextField
+                            id={`deltaker-navn-${id}`}
                             size="small"
-                            data-color="danger"
-                            icon={<TrashIcon aria-hidden />}
-                            aria-label={`Fjern ${radnavn.toLowerCase()}`}
-                            onClick={() => {
-                                fjern();
-                                setStatus(`${radnavn} fjernet`);
-                            }}
+                            label={erVeileder ? radnavn : 'Deltakers navn'}
+                            hideLabel
+                            {...register(`${gruppe}.${index}.navn`)}
+                            error={errors[gruppe]?.[index]?.navn?.message}
                         />
-                    )}
+                        <div className={rolleKolonneInnrykk}>
+                            <Controller
+                                control={control}
+                                name={rolleId}
+                                render={({ field: rolleField, fieldState }) => {
+                                    const valgteRoller = motedeltakerRoller.filter(({ value }) =>
+                                        rolleField.value.includes(value)
+                                    );
+                                    const ledigeRoller = motedeltakerRoller.filter(
+                                        ({ value }) => !rolleField.value.includes(value)
+                                    );
+                                    const feil = fieldState.error?.message;
+
+                                    return (
+                                        <>
+                                            <Chips
+                                                size="small"
+                                                className={rolleChip}
+                                                aria-label={`Roller for ${radnavn.toLowerCase()}`}
+                                            >
+                                                {erVeileder ? <FastRolleChip rolle={MotedeltakerRolle.VEILEDER} /> : []}
+                                                {valgteRoller.map(({ label, value }) => (
+                                                    <Chips.Removable
+                                                        key={value}
+                                                        onClick={() => {
+                                                            rolleField.onChange(
+                                                                rolleField.value.filter((rolle) => rolle !== value)
+                                                            );
+                                                            setFocus(
+                                                                ledigeRoller.length ? rolleId : `${gruppe}.${index}.navn`
+                                                            );
+                                                            setStatus(`${label} fjernet fra ${radnavn.toLowerCase()}`);
+                                                        }}
+                                                    >
+                                                        {label}
+                                                    </Chips.Removable>
+                                                ))}
+                                                <RolleMeny
+                                                    roller={ledigeRoller}
+                                                    velgRolle={(rolle) => {
+                                                        rolleField.onChange([...rolleField.value, rolle]);
+                                                        if (ledigeRoller.length === 1)
+                                                            setFocus(`${gruppe}.${index}.navn`);
+                                                        setStatus(
+                                                            `${motedeltakerRolleTekst[rolle]} lagt til for ${radnavn.toLowerCase()}`
+                                                        );
+                                                    }}
+                                                    knapp={
+                                                        <Button
+                                                            id={rolleId}
+                                                            ref={rolleField.ref}
+                                                            onBlur={rolleField.onBlur}
+                                                            type="button"
+                                                            variant="tertiary"
+                                                            size="small"
+                                                            disabled={ledigeRoller.length === 0}
+                                                            icon={<PlusIcon aria-hidden />}
+                                                            aria-label={`Legg til rolle for ${radnavn.toLowerCase()}`}
+                                                            aria-describedby={feil ? `${rolleId}-feil` : undefined}
+                                                        />
+                                                    }
+                                                />
+                                            </Chips>
+                                            {feil && (
+                                                <ErrorMessage id={`${rolleId}-feil`} size="small">
+                                                    {feil}
+                                                </ErrorMessage>
+                                            )}
+                                        </>
+                                    );
+                                }}
+                            />
+                        </div>
+                        <div className="text-right">
+                            {fjern && (
+                                <Button
+                                    type="button"
+                                    variant="tertiary"
+                                    size="small"
+                                    data-color="danger"
+                                    icon={<TrashIcon aria-hidden />}
+                                    aria-label={`Fjern ${radnavn.toLowerCase()}`}
+                                    onClick={() => {
+                                        fjern();
+                                        setStatus(`${radnavn} fjernet`);
+                                    }}
+                                />
+                            )}
+                        </div>
+                        {visMedisinskBehandlerVarsel && (
+                            <div className="col-span-3 mt-4">
+                                <LocalAlert status="warning" size="small">
+                                    <LocalAlert.Header>
+                                        <LocalAlert.Title>Før du gjennomfører møtet</LocalAlert.Title>
+                                    </LocalAlert.Header>
+                                    <LocalAlert.Content>
+                                        Kontroller at Nav har rettslig grunnlag for å involvere medisinsk behandler i
+                                        oppfølgingen. Dersom brukeren ikke mottar en ytelse etter folketrygdloven, må du
+                                        avklare grunnlaget før møtet avtales eller gjennomføres.
+                                    </LocalAlert.Content>
+                                </LocalAlert>
+                            </div>
+                        )}
+                    </div>
                 </Table.DataCell>
             </Table.Row>
         );
@@ -246,20 +275,22 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                 index === 0
                                     ? undefined
                                     : () => {
-                                          setFocus(`veiledere.${index - 1}.navn`);
-                                          veiledere.remove(index);
-                                      },
-                            ),
+                                        setFocus(`veiledere.${index - 1}.navn`);
+                                        veiledere.remove(index);
+                                    }
+                            )
                         )}
                         {fields.map(({ id }, index) =>
                             visRad('deltakere', id, index, () => {
-                                if (fields.length === 1) {
-                                    leggTilRef.current?.focus();
-                                } else {
-                                    setFocus(`deltakere.${index === 0 ? 1 : index - 1}.navn`);
-                                }
-                                remove(index);
-                            }),
+                                    if (fields.length === 1) {
+                                        leggTilRef.current?.focus();
+                                    } else {
+                                        setFocus(`deltakere.${index === 0 ? 1 : index - 1}.navn`);
+                                    }
+                                    remove(index);
+                                },
+                                index === medisinskBehandlerIndex
+                            )
                         )}
                     </Table.Body>
                 </Table>
