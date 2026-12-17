@@ -74,10 +74,14 @@ describe('Møtedeltakere i mockdata', () => {
         const hentet = await hentAktivitetGraphql(opprettet.id);
         expect(hentet.data.aktivitet).toHaveProperty('motedeltakere', endredeDeltakere);
         render(<MoteDetaljer aktivitet={hentet.data.aktivitet} />);
-        expect(
-            within(screen.getByRole('list'))
-                .getAllByRole('listitem')
-                .map((rad) => rad.textContent),
-        ).toEqual(['Du', 'Test Veileder (Veileder)', 'Test Tolk (Tolk)']);
+        const tabell = within(screen.getByRole('table', { name: 'Deltakere' }));
+        expect(tabell.getAllByRole('cell').map((celle) => celle.textContent)).toEqual([
+            'Test Bruker',
+            '',
+            'Test Veileder',
+            'Veileder',
+            '—',
+            'Tolk',
+        ]);
     });
 });

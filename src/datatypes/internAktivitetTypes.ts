@@ -101,10 +101,19 @@ export const motedeltakerRolleTekst: Record<MotedeltakerRolle, string> = {
     ANNET: 'Annet',
 };
 
-/* Roller som kan velges i skjemaet */
-export const motedeltakerRoller = Object.values(MotedeltakerRolle)
-    .filter((rolle) => rolle !== MotedeltakerRolle.BRUKER)
-    .map((rolle) => ({ label: motedeltakerRolleTekst[rolle], value: rolle }));
+export const motedeltakerRollerMedVeileder = [
+    MotedeltakerRolle.ARBEIDSGIVER,
+    MotedeltakerRolle.TILTAKSARRANGOR,
+    MotedeltakerRolle.JOBBSPESIALIST,
+    MotedeltakerRolle.TOLK,
+    MotedeltakerRolle.MENTOR_FADDER,
+    MotedeltakerRolle.VEILEDER,
+    MotedeltakerRolle.ANNET,
+].map((rolle) => ({ label: motedeltakerRolleTekst[rolle], value: rolle }));
+
+export const motedeltakerRoller = motedeltakerRollerMedVeileder.filter(
+    ({ value }) => value !== MotedeltakerRolle.VEILEDER,
+);
 
 export interface Motedeltaker {
     navn: string;

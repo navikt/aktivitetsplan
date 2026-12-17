@@ -1,9 +1,9 @@
-import { BodyShort } from '@navikt/ds-react';
+import { Table } from '@navikt/ds-react';
 import React from 'react';
 
 import { MOTE_TYPE } from '../../../../constant';
 import { AlleAktiviteter } from '../../../../datatypes/aktivitetTypes';
-import { MotedeltakerRolle, motedeltakerRolleTekst } from '../../../../datatypes/internAktivitetTypes';
+import { Motedeltaker, MotedeltakerRolle, motedeltakerRolleTekst } from '../../../../datatypes/internAktivitetTypes';
 import { useErVeileder } from '../../../../Provider';
 import { formaterDatoManed, norskTidSuffix } from '../../../../utils/dateUtils';
 import { kanalMap } from '../../../../utils/textMappers';
@@ -14,6 +14,11 @@ interface Props {
     aktivitet: AlleAktiviteter;
 }
 
+const deltakerPrioritet = ({ roller }: Motedeltaker) => {
+    if (roller.includes(MotedeltakerRolle.BRUKER)) return 0;
+    return roller.includes(MotedeltakerRolle.VEILEDER) ? 1 : 2;
+};
+
 const MoteDetaljer = ({ aktivitet }: Props) => {
     const erVeileder = useErVeileder();
     if (aktivitet.type !== MOTE_TYPE) {
@@ -21,7 +26,9 @@ const MoteDetaljer = ({ aktivitet }: Props) => {
     }
 
     const moteTid = beregnKlokkeslettVarighet(aktivitet);
-    const motedeltakere = aktivitet.motedeltakere ?? [];
+    const motedeltakere = (aktivitet.motedeltakere ?? []).toSorted(
+        (a, b) => deltakerPrioritet(a) - deltakerPrioritet(b),
+    );
 
     return (
         <>
@@ -38,19 +45,33 @@ const MoteDetaljer = ({ aktivitet }: Props) => {
                     tittel="Deltakere"
                     fullbredde
                     innhold={
-                        <ul role="list" className="list-none p-0 m-0">
-                            {motedeltakere.map((deltaker) => {
-                                const erBruker = deltaker.roller.includes(MotedeltakerRolle.BRUKER);
-                                const navn = erBruker && !erVeileder ? 'Du' : deltaker.navn.trim();
-                                const roller = deltaker.roller.map((rolle) => motedeltakerRolleTekst[rolle]).join(', ');
-                                const visRoller = !erBruker && roller.length > 0;
-                                return (
-                                    <BodyShort as="li" key={`${deltaker.navn + deltaker.roller}`}>
-                                        {navn ? `${navn}${visRoller ? ` (${roller})` : ''}` : roller}
-                                    </BodyShort>
-                                );
-                            })}
-                        </ul>
+                        <Table size="medium" zebraStripes aria-label="Deltakere" className="table-fixed">
+                            <Table.Header>
+                                <Table.Row>
+                                    <Table.HeaderCell scope="col" className="w-1/2">
+                                        Navn
+                                    </Table.HeaderCell>
+                                    <Table.HeaderCell scope="col">Roller</Table.HeaderCell>
+                                </Table.Row>
+                            </Table.Header>
+                            <Table.Body className="[&>tr>td]:py-[var(--ax-space-8)]">
+                                {motedeltakere.map((deltaker) => {
+                                    const skjulNavn = !erVeileder && deltaker.roller.includes(MotedeltakerRolle.TOLK);
+                                    const roller = deltaker.roller
+                                        .filter((rolle) => erVeileder || rolle !== MotedeltakerRolle.BRUKER)
+                                        .map((rolle) => motedeltakerRolleTekst[rolle])
+                                        .join(', ');
+                                    return (
+                                        <Table.Row key={`${deltaker.navn + deltaker.roller}`}>
+                                            <Table.DataCell className="wrap-anywhere">
+                                                {skjulNavn ? '—' : deltaker.navn.trim()}
+                                            </Table.DataCell>
+                                            <Table.DataCell className="wrap-anywhere">{roller}</Table.DataCell>
+                                        </Table.Row>
+                                    );
+                                })}
+                            </Table.Body>
+                        </Table>
                     }
                 />
             )}

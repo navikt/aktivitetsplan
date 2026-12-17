@@ -29,6 +29,7 @@ import { useSelector } from 'react-redux';
 import { selectVeilederNavn } from '../../../veileder/veileder-selector';
 import { selectBrukerFulltNavn } from '../../aktivitet-slice';
 import Deltakere from './Deltakere';
+import { delOppMotedeltakere, deltakereSchema, samleMotedeltakere, veiledereSchema } from './motedeltakere';
 
 const erBakoverITid = (dato: Date) => isBefore(dato, startOfDay(new Date()));
 const erTidspunktPassert = (fraDato: string) => isAfter(new Date(), parseISO(fraDato));
@@ -75,36 +76,8 @@ const schema = (startTekst: string, opprinneligDato?: Date, aktivitet?: MoteAkti
                     error: 'Du må fylle ut hensikten med møtet',
                 }),
             forberedelser: z.string().max(500, { error: 'Du må korte ned teksten til 500 tegn' }).optional(),
-            deltakere: z
-                .array(
-                    z.object({
-                        navn: z.string().trim(),
-                        roller: z.array(z.enum(MotedeltakerRolle)),
-                    }),
-                )
-                .superRefine((deltakere, ctx) => {
-                    deltakere.forEach((deltaker, index) => {
-                        if (index === 0 || deltaker.navn || deltaker.roller.length > 0) {
-                            if (!deltaker.navn) {
-                                ctx.addIssue({
-                                    code: 'custom',
-                                    path: [index, 'navn'],
-                                    message:
-                                        index === 0
-                                            ? 'Du må fylle ut navn på veilederen'
-                                            : 'Du må fylle ut navn på deltakeren',
-                                });
-                            }
-                            if (deltaker.roller.length === 0) {
-                                ctx.addIssue({
-                                    code: 'custom',
-                                    path: [index, 'roller'],
-                                    message: 'Du må velge minst én rolle for deltakeren',
-                                });
-                            }
-                        }
-                    });
-                }),
+            veiledere: veiledereSchema(true),
+            deltakere: deltakereSchema(true),
         })
         .superRefine((data, ctx) => {
             if (!aktivitet || !erMoteStartetFullfortEllerAvbrutt(aktivitet)) return;
@@ -164,7 +137,7 @@ export type MoteAktivitetFormValuesOuter = {
     tilDato: string;
     status: string | undefined;
     avtalt: boolean;
-    motedeltakere: Motedeltaker[];
+    motedeltakere: Motedeltaker[] | null | undefined;
 };
 
 interface Props {
@@ -189,14 +162,6 @@ const MoteAktivitetForm = (props: Props) => {
     /* Bruker useMemo fordi dateOrUndefined lager en ny verdi hver render så datepicker kan tro at defaultValue
     endrer seg mellom renders selvom det er samme dato */
     const defaultValues: Partial<MoteAktivitetFormValuesInner> = useMemo(() => {
-        const deltakere = (aktivitet?.motedeltakere ?? []).filter(
-            (deltaker) => !deltaker.roller.includes(MotedeltakerRolle.BRUKER),
-        );
-        const veilederIndex = deltakere.findIndex((deltaker) => deltaker.roller.includes(MotedeltakerRolle.VEILEDER));
-        const veileder: Motedeltaker =
-            veilederIndex >= 0
-                ? deltakere[veilederIndex]
-                : { navn: veilederNavn ?? '', roller: [MotedeltakerRolle.VEILEDER] };
         return {
             tittel: aktivitet?.tittel,
             klokkeslett: moteTid?.klokkeslett?.replace('.', ':'),
@@ -207,7 +172,7 @@ const MoteAktivitetForm = (props: Props) => {
             beskrivelse: aktivitet?.beskrivelse || startTekst,
             forberedelser: aktivitet?.forberedelser ?? undefined,
             dato: coerceToUndefined(aktivitet?.fraDato),
-            deltakere: [veileder, ...deltakere.filter((_, index) => index !== veilederIndex)],
+            ...delOppMotedeltakere(aktivitet?.motedeltakere ?? [], veilederNavn ?? ''),
         };
     }, [aktivitet, veilederNavn]);
     const avtalt = aktivitet?.avtalt || false;
@@ -215,6 +180,7 @@ const MoteAktivitetForm = (props: Props) => {
     const formHandlers = useForm<MoteAktivitetFormValuesInner>({
         defaultValues,
         resolver: zodResolver(schema(startTekst, defaultValues.dato, aktivitet)),
+        reValidateMode: 'onSubmit',
         shouldFocusError: true,
     });
     const {
@@ -237,7 +203,6 @@ const MoteAktivitetForm = (props: Props) => {
             autoComplete="off"
             noValidate
             onSubmit={handleSubmit((data) => {
-                const kanBareEndreDeltakere = erMoteStartetFullfortEllerAvbrutt(aktivitet);
                 if (!brukerNavn) {
                     setError('root.brukerNavn', {
                         message: 'Kunne ikke hente brukerens navn. Last siden på nytt og prøv igjen.',
@@ -245,7 +210,7 @@ const MoteAktivitetForm = (props: Props) => {
                     return;
                 }
                 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                const { klokkeslett, deltakere, ...rest } = data;
+                const { klokkeslett, veiledere, deltakere, ...rest } = data;
                 const dto: MoteAktivitetFormValuesOuter = {
                     ...(kanBareEndreDeltakere && aktivitet
                         ? {
@@ -267,12 +232,7 @@ const MoteAktivitetForm = (props: Props) => {
                             roller: lagretBruker?.roller ?? [MotedeltakerRolle.BRUKER],
                         },
 
-                        ...deltakere.filter(
-                            (deltaker) =>
-                                deltaker.navn &&
-                                deltaker.roller.length > 0 &&
-                                !deltaker.roller.includes(MotedeltakerRolle.BRUKER),
-                        ),
+                        ...samleMotedeltakere(veiledere, deltakere),
                     ],
                 };
                 return onSubmit(dto).then(() => {

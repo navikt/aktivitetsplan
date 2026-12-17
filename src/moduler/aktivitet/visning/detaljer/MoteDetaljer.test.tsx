@@ -13,9 +13,9 @@ const render = (node: React.ReactNode, erVeileder = true) => {
 
 describe('MoteDetaljer', () => {
     it.each([
-        { erVeileder: true, navn: 'Lagret Bruker' },
-        { erVeileder: false, navn: 'Du' },
-    ])('viser $navn fra lagret brukerdeltaker (erVeileder=$erVeileder)', ({ erVeileder, navn }) => {
+        { erVeileder: true, rolle: 'Bruker' },
+        { erVeileder: false, rolle: '' },
+    ])('viser lagret brukernavn, men rollen bare for veileder (erVeileder=$erVeileder)', ({ erVeileder, rolle }) => {
         render(
             <MoteDetaljer
                 aktivitet={enMoteAktivitet({
@@ -25,51 +25,64 @@ describe('MoteDetaljer', () => {
             erVeileder,
         );
 
-        expect(screen.getAllByRole('listitem')[0].textContent).toBe(navn);
+        const tabell = within(screen.getByRole('table', { name: 'Deltakere' }));
+        expect(tabell.getAllByRole('cell').map((celle) => celle.textContent)).toEqual(['Lagret Bruker', rolle]);
     });
 
-    it('viser deltakerne under en seksjonstittel, uten kulepunkt eller innrykk', () => {
+    it('viser bruker, veiledere og øvrige deltakere i riktig rekkefølge i tabellen', () => {
         render(
             <MoteDetaljer
                 aktivitet={enMoteAktivitet({
                     motedeltakere: [
-                        { navn: 'Lagret Bruker', roller: [MotedeltakerRolle.BRUKER] },
-                        { navn: 'Test Veileder', roller: [MotedeltakerRolle.VEILEDER] },
                         {
                             navn: 'Test Arbeidsgiver',
                             roller: [MotedeltakerRolle.ARBEIDSGIVER, MotedeltakerRolle.MENTOR_FADDER],
                         },
+                        { navn: 'Test Veileder', roller: [MotedeltakerRolle.VEILEDER] },
+                        { navn: 'Lagret Bruker', roller: [MotedeltakerRolle.BRUKER] },
                         { navn: 'Test Tolk', roller: [MotedeltakerRolle.TOLK] },
+                        {
+                            navn: 'Ekstra Veileder',
+                            roller: [MotedeltakerRolle.VEILEDER, MotedeltakerRolle.JOBBSPESIALIST],
+                        },
                     ],
                 })}
             />,
         );
 
         expect(screen.getByRole('heading', { name: 'Deltakere' })).toBeInTheDocument();
-        const liste = screen.getByRole('list');
-        expect(liste).toHaveClass('list-none', 'p-0', 'm-0');
+        const tabell = within(screen.getByRole('table', { name: 'Deltakere' }));
+        expect(tabell.getAllByRole('columnheader').map((celle) => celle.textContent)).toEqual(['Navn', 'Roller']);
         expect(
-            within(liste)
-                .getAllByRole('listitem')
-                .map((rad) => rad.textContent),
+            tabell
+                .getAllByRole('row')
+                .slice(1)
+                .map((rad) =>
+                    within(rad)
+                        .getAllByRole('cell')
+                        .map((celle) => celle.textContent),
+                ),
         ).toEqual([
-            'Lagret Bruker',
-            'Test Veileder (Veileder)',
-            'Test Arbeidsgiver (Arbeidsgiver, Mentor/Fadder)',
-            'Test Tolk (Tolk)',
+            ['Lagret Bruker', 'Bruker'],
+            ['Test Veileder', 'Veileder'],
+            ['Ekstra Veileder', 'Veileder, Jobbspesialist'],
+            ['Test Arbeidsgiver', 'Arbeidsgiver, Mentor/Fadder'],
+            ['Test Tolk', 'Tolk'],
         ]);
     });
 
-    it('viser bare rollen uten parentes når backend har visket ut navnet på tolken', () => {
+    it.each(['', 'Test Tolk'])('viser en strek i stedet for tolkens navn for brukeren (navn: %s)', (navn) => {
         render(
             <MoteDetaljer
                 aktivitet={enMoteAktivitet({
-                    motedeltakere: [{ navn: '', roller: [MotedeltakerRolle.TOLK] }],
+                    motedeltakere: [{ navn, roller: [MotedeltakerRolle.TOLK] }],
                 })}
             />,
+            false,
         );
 
-        expect(screen.getAllByRole('listitem').map((rad) => rad.textContent)).toEqual(['Tolk']);
+        const tabell = within(screen.getByRole('table', { name: 'Deltakere' }));
+        expect(tabell.getAllByRole('cell').map((celle) => celle.textContent)).toEqual(['—', 'Tolk']);
     });
 
     it.each([undefined, null, []])(
@@ -78,7 +91,7 @@ describe('MoteDetaljer', () => {
             render(<MoteDetaljer aktivitet={enMoteAktivitet({ motedeltakere })} />);
 
             expect(screen.queryByRole('heading', { name: 'Deltakere' })).not.toBeInTheDocument();
-            expect(screen.queryByRole('list')).not.toBeInTheDocument();
+            expect(screen.queryByRole('table', { name: 'Deltakere' })).not.toBeInTheDocument();
             expect(screen.queryByText('Bruker', { exact: true })).not.toBeInTheDocument();
         },
     );
