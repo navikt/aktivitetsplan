@@ -25,7 +25,8 @@ import { AktivitetStatus, Kanal } from '../../../../datatypes/aktivitetTypes';
 import { OppfolgingStatusResponse } from '../../../../api/veilarboppfolging';
 import { enMoteAktivitet } from '../../../../mocks/fixtures/moteAktivitetFixtures';
 import { MotedeltakerRolle, VeilarbAktivitetType } from '../../../../datatypes/internAktivitetTypes';
-import { ErVeilederContext } from '../../../../Provider';
+import { ErVeilederContext, FnrOgEnhetContext } from '../../../../Provider';
+import * as veilederAPI from '../../../../api/veilederAPI';
 import { oppfolgingsdperiodeAdapter } from '../../aktivitet-slice';
 import { Status } from '../../../../store/createGenericSlice';
 
@@ -448,6 +449,62 @@ describe('MoteAktivitetForm', () => {
         );
     });
 
+    it('Skal bevare veiledernavn når feltet mister fokus', async () => {
+        const user = userEvent.setup();
+        const onSubmit = vi.fn(() => Promise.resolve());
+        mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
+        fillForm();
+        await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
+        const veilederfelt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(veilederfelt);
+        await user.type(veilederfelt, 'Endret Veileder');
+        await user.tab();
+        expect(veilederfelt).toHaveValue('Endret Veileder');
+        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                motedeltakere: [
+                    { navn: 'Test Bruker', roller: [MotedeltakerRolle.BRUKER] },
+                    { navn: 'Endret Veileder', roller: [MotedeltakerRolle.VEILEDER] },
+                ],
+            }),
+        );
+    });
+
+    it('Skal lagre navnet til en veileder valgt fra listen', async () => {
+        const hentVeiledere = vi
+            .spyOn(veilederAPI, 'fetchEnhetsveiledere')
+            .mockResolvedValueOnce([
+                { ident: 'Z123456', navn: 'Valgt Veileder', fornavn: 'Valgt', etternavn: 'Veileder' },
+            ]);
+        const user = userEvent.setup();
+        const onSubmit = vi.fn(() => Promise.resolve());
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        fillForm();
+        await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
+        const veilederfelt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(veilederfelt);
+        await user.type(veilederfelt, 'Valgt');
+        await user.click(await screen.findByRole('option', { name: 'Valgt Veileder (Z123456)' }));
+        expect(veilederfelt).toHaveValue('Valgt Veileder');
+        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                motedeltakere: [
+                    { navn: 'Test Bruker', roller: [MotedeltakerRolle.BRUKER] },
+                    { navn: 'Valgt Veileder', roller: [MotedeltakerRolle.VEILEDER] },
+                ],
+            }),
+        );
+        hentVeiledere.mockRestore();
+    });
+
     it('Skal vise error summary når man submitter uten å oppgi påkrevde verdier', async () => {
         const { queryByText, getByText, getByRole } = mountWithIntl(
             <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />,
@@ -718,8 +775,10 @@ describe('MoteAktivitetForm', () => {
 
         await user.clear(screen.getByRole('combobox', { name: 'Veileder 1' }));
         await user.type(screen.getByRole('combobox', { name: 'Veileder 1' }), 'Endret Veileder');
+        expect(screen.getByRole('combobox', { name: 'Veileder 1' })).toHaveValue('Endret Veileder');
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
+        expect(screen.queryByText('For å gå videre må du rette opp følgende:')).not.toBeInTheDocument();
         expect(onSubmit).toHaveBeenCalledWith(
             expect.objectContaining({
                 tittel: aktivitet.tittel,

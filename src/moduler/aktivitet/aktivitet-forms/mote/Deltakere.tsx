@@ -69,8 +69,6 @@ const RolleMeny = ({
     </ActionMenu>
 );
 
-const comboboxInputListeners = new WeakMap<HTMLInputElement, (event: Event) => void>();
-
 const Deltakere = ({ brukerNavn }: Props) => {
     const erInnloggetVeileder = useErVeileder();
     const { aktivEnhet } = useFnrOgEnhetContext();
@@ -84,6 +82,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
     const deltakere = useWatch({ control, name: 'deltakere' });
     const veiledere = useFieldArray({ control, name: 'veiledere' });
     const leggTilRef = useRef<HTMLButtonElement>(null);
+    const veilederfeltSomIgnorererNesteTomming = useRef(new Set<string>());
     const [status, setStatus] = useState('');
     const medisinskBehandlerIndex =
         deltakere?.findIndex((deltaker) => deltaker.roller?.includes(MotedeltakerRolle.MEDISINSK_BEHANDLER)) ?? -1;
@@ -140,17 +139,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                 name={navnId}
                                 render={({ field, fieldState }) => (
                                     <UNSAFE_Combobox
-                                        ref={(element) => {
-                                            field.ref(element);
-                                            if (!element) return;
-                                            const gammelListener = comboboxInputListeners.get(element);
-                                            if (gammelListener) element.removeEventListener('input', gammelListener);
-                                            const listener = (event: Event) => {
-                                                field.onChange({ target: { name: navnId, value: (event.currentTarget as HTMLInputElement).value } });
-                                            };
-                                            comboboxInputListeners.set(element, listener);
-                                            element.addEventListener('input', listener);
-                                        }}
+                                        ref={field.ref}
                                         id={`deltaker-navn-${id}`}
                                         name={navnId}
                                         size="small"
@@ -161,16 +150,20 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                             label: `${veileder.navn} (${veileder.ident})`,
                                             value: veileder.ident,
                                         }))}
+                                        selectedOptions={[]}
+                                        shouldShowSelectedOptions={false}
                                         value={field.value}
-                                        onChange={(verdi) => field.onChange({ target: { name: navnId, value: verdi } })}
-                                        onBlur={(event) => {
-                                            const input = event.currentTarget.querySelector('input');
-                                            const verdi = input?.value ?? field.value;
-                                            field.onChange({ target: { name: navnId, value: verdi } });
-                                            field.onBlur();
+                                        onChange={(verdi) => {
+                                            if (veilederfeltSomIgnorererNesteTomming.current.delete(id) && verdi === '') return;
+                                            field.onChange(verdi);
+                                        }}
+                                        onBlur={field.onBlur}
+                                        onClear={(event) => {
+                                            if (event.type === 'blur') veilederfeltSomIgnorererNesteTomming.current.add(id);
                                         }}
                                         onToggleSelected={(ident, isSelected) => {
-                                            field.onChange({ target: { name: navnId, value: isSelected ? (veilederListe.find((veileder) => veileder.ident === ident)?.navn ?? '') : '' } });
+                                            veilederfeltSomIgnorererNesteTomming.current.add(id);
+                                            field.onChange(isSelected ? (veilederListe.find((veileder) => veileder.ident === ident)?.navn ?? '') : '');
                                         }}
                                         error={fieldState.error?.message}
                                     />

@@ -187,7 +187,6 @@ const MoteAktivitetForm = (props: Props) => {
         register,
         handleSubmit,
         setError,
-        setValue,
         watch,
         formState: { errors, isDirty, isSubmitting },
     } = formHandlers;
@@ -205,9 +204,6 @@ const MoteAktivitetForm = (props: Props) => {
             noValidate
             onSubmit={(event) => {
                 event.preventDefault();
-                event.currentTarget
-                    .querySelectorAll<HTMLInputElement>('input[name^="veiledere."][name$=".navn"]')
-                    .forEach((input) => setValue(input.name as never, input.value, { shouldValidate: false }));
                 void handleSubmit((data) => {
                     if (!brukerNavn) {
                         setError('root.brukerNavn', {
