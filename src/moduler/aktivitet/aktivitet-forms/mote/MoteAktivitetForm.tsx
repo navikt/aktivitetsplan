@@ -187,6 +187,7 @@ const MoteAktivitetForm = (props: Props) => {
         register,
         handleSubmit,
         setError,
+        setValue,
         watch,
         formState: { errors, isDirty, isSubmitting },
     } = formHandlers;
@@ -202,45 +203,51 @@ const MoteAktivitetForm = (props: Props) => {
         <form
             autoComplete="off"
             noValidate
-            onSubmit={handleSubmit((data) => {
-                if (!brukerNavn) {
-                    setError('root.brukerNavn', {
-                        message: 'Kunne ikke hente brukerens navn. Last siden på nytt og prøv igjen.',
-                    });
-                    return;
-                }
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                const { klokkeslett, veiledere, deltakere, ...rest } = data;
-                const dto: MoteAktivitetFormValuesOuter = {
-                    ...(kanBareEndreDeltakere && aktivitet
-                        ? {
-                              tittel: aktivitet.tittel,
-                              kanal: aktivitet.kanal,
-                              beskrivelse: aktivitet.beskrivelse,
-                              forberedelser: aktivitet.forberedelser,
-                              adresse: aktivitet.adresse,
-                              fraDato: aktivitet.fraDato,
-                              tilDato: aktivitet.tilDato,
-                          }
-                        : { ...rest, ...beregnFraTil(data) }),
-                    status: aktivitet?.status ?? AktivitetStatus.PLANLAGT,
-                    avtalt,
-                    motedeltakere: [
-                        {
-                            ...lagretBruker,
-                            navn: brukerNavn,
-                            roller: lagretBruker?.roller ?? [MotedeltakerRolle.BRUKER],
-                        },
-
-                        ...samleMotedeltakere(veiledere, deltakere),
-                    ],
-                };
-                return onSubmit(dto).then(() => {
-                    if (!kanBareEndreDeltakere) {
-                        loggEndringer(aktivitet, { ...dto, varighet: data.varighet });
+            onSubmit={(event) => {
+                event.preventDefault();
+                event.currentTarget
+                    .querySelectorAll<HTMLInputElement>('input[name^="veiledere."][name$=".navn"]')
+                    .forEach((input) => setValue(input.name as never, input.value, { shouldValidate: false }));
+                void handleSubmit((data) => {
+                    if (!brukerNavn) {
+                        setError('root.brukerNavn', {
+                            message: 'Kunne ikke hente brukerens navn. Last siden på nytt og prøv igjen.',
+                        });
+                        return;
                     }
-                });
-            })}
+                    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                    const { klokkeslett, veiledere, deltakere, ...rest } = data;
+                    const dto: MoteAktivitetFormValuesOuter = {
+                        ...(kanBareEndreDeltakere && aktivitet
+                            ? {
+                                  tittel: aktivitet.tittel,
+                                  kanal: aktivitet.kanal,
+                                  beskrivelse: aktivitet.beskrivelse,
+                                  forberedelser: aktivitet.forberedelser,
+                                  adresse: aktivitet.adresse,
+                                  fraDato: aktivitet.fraDato,
+                                  tilDato: aktivitet.tilDato,
+                              }
+                            : { ...rest, ...beregnFraTil(data) }),
+                        status: aktivitet?.status ?? AktivitetStatus.PLANLAGT,
+                        avtalt,
+                        motedeltakere: [
+                            {
+                                ...lagretBruker,
+                                navn: brukerNavn,
+                                roller: lagretBruker?.roller ?? [MotedeltakerRolle.BRUKER],
+                            },
+
+                            ...samleMotedeltakere(veiledere, deltakere),
+                        ],
+                    };
+                    return onSubmit(dto).then(() => {
+                        if (!kanBareEndreDeltakere) {
+                            loggEndringer(aktivitet, { ...dto, varighet: data.varighet });
+                        }
+                    });
+                })();
+            }}
         >
             <FormProvider {...formHandlers}>
                 <div className="space-y-8">

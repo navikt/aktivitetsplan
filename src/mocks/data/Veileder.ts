@@ -4,3 +4,13 @@ export const veilederMe = {
     fornavn: 'Røde',
     etternavn: 'Ruben',
 };
+
+export const enhetsveiledere = [
+    veilederMe,
+    {
+        ident: 'Z987654',
+        navn: 'Andersen, Anna',
+        fornavn: 'Anna',
+        etternavn: 'Andersen',
+    },
+];
