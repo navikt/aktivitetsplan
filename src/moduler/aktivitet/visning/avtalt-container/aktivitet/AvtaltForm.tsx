@@ -12,7 +12,7 @@ import { selectSettAktivitetTilAvtaltFeil } from '../../../../feilmelding/feil-s
 import Feilmelding from '../../../../feilmelding/Feilmelding';
 import { settAktivitetTilAvtalt } from '../../../aktivitet-actions';
 import { useKanSendeVarsel, useSendAvtaltMetrikker } from '../avtaltHooks';
-import { AVTALT_TEKST, AVTALT_TEKST_119, getForhaandsorienteringText } from '../utilsForhaandsorientering';
+import { AVTALT_TEKST, getForhaandsorienteringText } from '../utilsForhaandsorientering';
 import ForhaandsorienteringsMelding from './ForhaandsorienteringsMelding';
 import KanIkkeSendeForhaandsorienteringInfotekst from './KanIkkeSendeForhaandsorienteringInfotekst';
 
@@ -71,17 +71,12 @@ const AvtaltForm = (props: Props) => {
 
     const kanSendeForhaandsvarsel = useKanSendeVarsel() && !mindreEnnSyvDagerTil;
 
-    const defaultValues: {
-        forhaandsorienteringType: ForhaandsorienteringType;
-        avtaltText: string;
-        avtaltText119: string;
-    } = {
-        forhaandsorienteringType: kanSendeForhaandsvarsel
-            ? ForhaandsorienteringType.SEND_STANDARD
-            : ForhaandsorienteringType.IKKE_SEND,
-        avtaltText: AVTALT_TEKST,
-        avtaltText119: AVTALT_TEKST_119,
-    };
+    const defaultValues: ForhaandsorienteringDialogFormValues = kanSendeForhaandsvarsel
+        ? {
+              forhaandsorienteringType: ForhaandsorienteringType.SEND_STANDARD,
+              avtaltText: AVTALT_TEKST,
+          }
+        : { forhaandsorienteringType: ForhaandsorienteringType.IKKE_SEND };
 
     const formMethods = useForm<ForhaandsorienteringDialogFormValues>({
         defaultValues,
