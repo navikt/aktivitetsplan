@@ -10,7 +10,7 @@ import {
     Table,
     Tag,
     TextField,
-    VStack,
+    VStack
 } from '@navikt/ds-react';
 import React, { type ReactElement, useRef, useState } from 'react';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
@@ -19,7 +19,7 @@ import {
     MotedeltakerRolle,
     motedeltakerRoller,
     motedeltakerRollerMedVeileder,
-    motedeltakerRolleTekst,
+    motedeltakerRolleTekst
 } from '../../../../datatypes/internAktivitetTypes';
 import type { MoteAktivitetFormValuesInner } from './MoteAktivitetForm';
 import { useErVeileder } from '../../../../Provider';
@@ -43,10 +43,10 @@ const FastRolleChip = ({ rolle }: { rolle: MotedeltakerRolle.BRUKER | Motedeltak
 );
 
 const RolleMeny = ({
-    knapp,
-    roller,
-    velgRolle,
-}: {
+                       knapp,
+                       roller,
+                       velgRolle
+                   }: {
     knapp: ReactElement;
     roller: readonly { label: string; value: MotedeltakerRolle }[];
     velgRolle: (rolle: MotedeltakerRolle) => void;
@@ -71,7 +71,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
         control,
         register,
         setFocus,
-        formState: { errors },
+        formState: { errors }
     } = useFormContext<MoteAktivitetFormValuesInner>();
     const { fields, append, remove } = useFieldArray({ control, name: 'deltakere' });
     const deltakere = useWatch({ control, name: 'deltakere' });
@@ -95,7 +95,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                 append(nyDeltaker, fokus);
             }
             setStatus(
-                `${erVeileder ? 'Veileder' : 'Deltaker'} ${index + 1} lagt til som ${motedeltakerRolleTekst[rolle]}`,
+                `${erVeileder ? 'Veileder' : 'Deltaker'} ${index + 1} lagt til som ${motedeltakerRolleTekst[rolle]}`
             );
         }, 0);
     };
@@ -105,7 +105,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
         id: string,
         index: number,
         fjern?: () => void,
-        visMedisinskBehandlerVarsel = false,
+        visMedisinskBehandlerVarsel = false
     ) => {
         const erVeileder = gruppe === 'veiledere';
         const radnavn = erVeileder ? `Veileder ${index + 1}` : `Deltaker ${index + 1}`;
@@ -128,10 +128,10 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                 name={rolleId}
                                 render={({ field: rolleField, fieldState }) => {
                                     const valgteRoller = motedeltakerRoller.filter(({ value }) =>
-                                        rolleField.value.includes(value),
+                                        rolleField.value.includes(value)
                                     );
                                     const ledigeRoller = motedeltakerRoller.filter(
-                                        ({ value }) => !rolleField.value.includes(value),
+                                        ({ value }) => !rolleField.value.includes(value)
                                     );
                                     const feil = fieldState.error?.message;
 
@@ -148,10 +148,10 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                                         key={value}
                                                         onClick={() => {
                                                             rolleField.onChange(
-                                                                rolleField.value.filter((rolle) => rolle !== value),
+                                                                rolleField.value.filter((rolle) => rolle !== value)
                                                             );
                                                             setFocus(
-                                                                ledigeRoller.length ? rolleId : `${gruppe}.${index}.navn`,
+                                                                ledigeRoller.length ? rolleId : `${gruppe}.${index}.navn`
                                                             );
                                                             setStatus(`${label} fjernet fra ${radnavn.toLowerCase()}`);
                                                         }}
@@ -166,7 +166,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                                         if (ledigeRoller.length === 1)
                                                             setFocus(`${gruppe}.${index}.navn`);
                                                         setStatus(
-                                                            `${motedeltakerRolleTekst[rolle]} lagt til for ${radnavn.toLowerCase()}`,
+                                                            `${motedeltakerRolleTekst[rolle]} lagt til for ${radnavn.toLowerCase()}`
                                                         );
                                                     }}
                                                     knapp={
@@ -275,17 +275,13 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                 index === 0
                                     ? undefined
                                     : () => {
-                                          setFocus(`veiledere.${index - 1}.navn`);
-                                          veiledere.remove(index);
-                                      },
-                            ),
+                                        setFocus(`veiledere.${index - 1}.navn`);
+                                        veiledere.remove(index);
+                                    }
+                            )
                         )}
                         {fields.map(({ id }, index) =>
-                            visRad(
-                                'deltakere',
-                                id,
-                                index,
-                                () => {
+                            visRad('deltakere', id, index, () => {
                                     if (fields.length === 1) {
                                         leggTilRef.current?.focus();
                                     } else {
@@ -293,8 +289,8 @@ const Deltakere = ({ brukerNavn }: Props) => {
                                     }
                                     remove(index);
                                 },
-                                index === medisinskBehandlerIndex,
-                            ),
+                                index === medisinskBehandlerIndex
+                            )
                         )}
                     </Table.Body>
                 </Table>
