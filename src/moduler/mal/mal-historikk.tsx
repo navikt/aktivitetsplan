@@ -17,7 +17,7 @@ const identitetMap = (erVeileder: boolean, endretAv: string) => {
 
 function malListeVisning(gjeldendeMal: Mal, erVeileder: boolean) {
     return (
-        <article key={gjeldendeMal.dato}>
+        <article key={gjeldendeMal.dato} className="pb-4 last:pb-0">
             <span className="font-ax-bold">
                 {gjeldendeMal.mal ? 'Skrevet av ' : 'Mål slettet av '}
                 <span>{identitetMap(erVeileder, gjeldendeMal.endretAv)}</span>
