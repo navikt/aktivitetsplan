@@ -87,6 +87,7 @@ export enum MotedeltakerRolle {
     BRUKER = 'BRUKER',
     JOBBSPESIALIST = 'JOBBSPESIALIST',
     TILTAKSARRANGOR = 'TILTAKSARRANGOR',
+    MEDISINSK_BEHANDLER = 'MEDISINSK_BEHANDLER',
     ANNET = 'ANNET',
 }
 
@@ -98,6 +99,7 @@ export const motedeltakerRolleTekst: Record<MotedeltakerRolle, string> = {
     BRUKER: 'Bruker',
     JOBBSPESIALIST: 'Jobbspesialist',
     TILTAKSARRANGOR: 'Tiltaksarrangør',
+    MEDISINSK_BEHANDLER: 'Medisinsk behandler',
     ANNET: 'Annet',
 };
 
@@ -108,6 +110,7 @@ export const motedeltakerRollerMedVeileder = [
     MotedeltakerRolle.TOLK,
     MotedeltakerRolle.MENTOR_FADDER,
     MotedeltakerRolle.VEILEDER,
+    MotedeltakerRolle.MEDISINSK_BEHANDLER,
     MotedeltakerRolle.ANNET,
 ].map((rolle) => ({ label: motedeltakerRolleTekst[rolle], value: rolle }));
 

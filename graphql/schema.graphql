@@ -96,6 +96,7 @@ enum MotedeltakerRolle {
     TOLK
     JOBBSPESIALIST
     TILTAKSARRANGOR
+    MEDISINSK_BEHANDLER
     BRUKER
     ANNET
 }
