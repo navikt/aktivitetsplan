@@ -133,6 +133,7 @@ describe('MoteAktivitetForm', () => {
             'Arbeidsgiver',
             ...ovrigeRoller,
             'Veileder',
+            'Medisinsk behandler',
             'Annet',
         ]);
         await user.click(screen.getByRole('menuitem', { name: 'Arbeidsgiver' }));
@@ -141,7 +142,11 @@ describe('MoteAktivitetForm', () => {
         const deltaker = within(screen.getByRole('row', { name: 'Deltaker 1' }));
         expect(deltaker.getByRole('button', { name: /Arbeidsgiver/ })).toBeVisible();
         await user.click(deltaker.getByRole('button', { name: 'Legg til rolle for deltaker 1' }));
-        expect(screen.getAllByRole('menuitem').map((valg) => valg.textContent)).toEqual([...ovrigeRoller, 'Annet']);
+        expect(screen.getAllByRole('menuitem').map((valg) => valg.textContent)).toEqual([
+            ...ovrigeRoller,
+            'Medisinsk behandler',
+            'Annet',
+        ]);
         await user.click(screen.getByRole('menuitem', { name: 'Mentor/Fadder' }));
         expect(deltaker.getByRole('button', { name: /Mentor\/Fadder/ })).toBeVisible();
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
@@ -159,6 +164,32 @@ describe('MoteAktivitetForm', () => {
             }),
         );
         expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('deltakere');
+    });
+
+    it('viser advarselen i samme rad som medisinsk behandler også når flere deltakere legges til', async () => {
+        const user = userEvent.setup();
+        mountWithIntl(<MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />);
+
+        expect(screen.queryByText('Før du gjennomfører møtet')).not.toBeInTheDocument();
+        await velgDeltakerrolle(user, 'Medisinsk behandler');
+
+        expect(screen.getByText('Før du gjennomfører møtet')).toBeVisible();
+        expect(
+            screen.getByText(
+                'Kontroller at Nav har rettslig grunnlag for å involvere medisinsk behandler i oppfølgingen. Dersom brukeren ikke mottar en ytelse etter folketrygdloven, må du avklare grunnlaget før møtet avtales eller gjennomføres.',
+            ),
+        ).toBeVisible();
+
+        await velgDeltakerrolle(user, 'Arbeidsgiver');
+        const table = screen.getByRole('table', { name: 'Deltakere' });
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        const alertRow = screen.getByText('Før du gjennomfører møtet').closest('tr');
+        expect(alertRow).toBe(screen.getByRole('row', { name: 'Deltaker 1' }));
+        expect(alertRow?.querySelector('td')).toHaveAttribute('colspan', '3');
+        expect(rows.indexOf(screen.getByRole('row', { name: 'Deltaker 2' }))).toBeGreaterThan(rows.indexOf(alertRow!));
+
+        await user.click(screen.getByRole('button', { name: /Medisinsk behandler/ }));
+        expect(screen.queryByText('Før du gjennomfører møtet')).not.toBeInTheDocument();
     });
 
     it('Skal kreve rolle når navn er fylt ut og lenke til rollefeltet fra feiloppsummeringen', async () => {
