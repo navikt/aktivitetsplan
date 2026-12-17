@@ -26,7 +26,7 @@ import { OppfolgingStatusResponse } from '../../../../api/veilarboppfolging';
 import { enMoteAktivitet } from '../../../../mocks/fixtures/moteAktivitetFixtures';
 import { MotedeltakerRolle, VeilarbAktivitetType } from '../../../../datatypes/internAktivitetTypes';
 import { ErVeilederContext, FnrOgEnhetContext } from '../../../../Provider';
-import * as veilederAPI from '../../../../api/veilederAPI';
+import { enhetsveiledere } from '../../../../mocks/data/Veileder';
 import { oppfolgingsdperiodeAdapter } from '../../aktivitet-slice';
 import { Status } from '../../../../store/createGenericSlice';
 
@@ -48,6 +48,8 @@ const initialState: any = {
 
 const dirtyRef = { current: false };
 const store = configureStore({ reducer: rootReducer, preloadedState: initialState as any });
+
+afterEach(() => vi.restoreAllMocks());
 
 const velgDeltakerrolle = async (user: ReturnType<typeof userEvent.setup>, rolle: string) => {
     await user.click(screen.getByRole('button', { name: 'Legg til deltaker' }));
@@ -474,35 +476,76 @@ describe('MoteAktivitetForm', () => {
 
     it('Skal lagre navnet til en veileder valgt fra listen', async () => {
         const hentVeiledere = vi
-            .spyOn(veilederAPI, 'fetchEnhetsveiledere')
-            .mockResolvedValueOnce([
-                { ident: 'Z123456', navn: 'Valgt Veileder', fornavn: 'Valgt', etternavn: 'Veileder' },
-            ]);
+            .spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }));
         const user = userEvent.setup();
         const onSubmit = vi.fn(() => Promise.resolve());
+        const fraDato = addDays(new Date(), 1);
+        const aktivitet = enMoteAktivitet({
+            fraDato: fraDato.toISOString(),
+            tilDato: addMinutes(fraDato, 60).toISOString(),
+            motedeltakere: [{ navn: 'Lagret Veileder', roller: [MotedeltakerRolle.VEILEDER] }],
+        });
         mountWithIntl(
             <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
-                <MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />
+                <MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} aktivitet={aktivitet} />
             </FnrOgEnhetContext.Provider>,
         );
-        fillForm();
-        await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
         const veilederfelt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        expect(veilederfelt).toHaveValue('Lagret Veileder');
         await user.clear(veilederfelt);
-        await user.type(veilederfelt, 'Valgt');
-        await user.click(await screen.findByRole('option', { name: 'Valgt Veileder (Z123456)' }));
-        expect(veilederfelt).toHaveValue('Valgt Veileder');
+        await user.type(veilederfelt, 'Andersen');
+        await user.click(await screen.findByRole('option', { name: 'Andersen, Anna (Z987654)' }));
+        expect(veilederfelt).toHaveValue('Andersen, Anna');
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
         expect(onSubmit).toHaveBeenCalledWith(
             expect.objectContaining({
                 motedeltakere: [
                     { navn: 'Test Bruker', roller: [MotedeltakerRolle.BRUKER] },
-                    { navn: 'Valgt Veileder', roller: [MotedeltakerRolle.VEILEDER] },
+                    { navn: 'Andersen, Anna', roller: [MotedeltakerRolle.VEILEDER] },
                 ],
             }),
         );
-        hentVeiledere.mockRestore();
+        expect(hentVeiledere).toHaveBeenCalledWith(expect.stringContaining('/enhet/1234/veiledere'), expect.anything());
+    });
+
+    it.each([
+        ['ugyldig respons', { status: 200, body: { veilederListe: {} } }],
+        ['serverfeil', { status: 500, body: {} }],
+    ])('Skal beholde fritekst når veilederoppslag gir %s', async (_, { status, body }) => {
+        const hentVeiledere = vi
+            .spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
+        const user = userEvent.setup();
+        const onSubmit = vi.fn(() => Promise.resolve());
+        const fraDato = addDays(new Date(), 1);
+        const aktivitet = enMoteAktivitet({
+            fraDato: fraDato.toISOString(),
+            tilDato: addMinutes(fraDato, 60).toISOString(),
+            motedeltakere: [{ navn: 'Lagret Veileder', roller: [MotedeltakerRolle.VEILEDER] }],
+        });
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} aktivitet={aktivitet} />
+            </FnrOgEnhetContext.Provider>,
+        );
+
+        await waitFor(() => expect(hentVeiledere).toHaveBeenCalled());
+        const veilederfelt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        expect(veilederfelt).toHaveValue('Lagret Veileder');
+        await user.clear(veilederfelt);
+        await user.type(veilederfelt, 'Fritekst Veileder');
+        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                motedeltakere: [
+                    { navn: 'Test Bruker', roller: [MotedeltakerRolle.BRUKER] },
+                    { navn: 'Fritekst Veileder', roller: [MotedeltakerRolle.VEILEDER] },
+                ],
+            }),
+        );
     });
 
     it('Skal vise error summary når man submitter uten å oppgi påkrevde verdier', async () => {

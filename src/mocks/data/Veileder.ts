@@ -5,12 +5,15 @@ export const veilederMe = {
     etternavn: 'Ruben',
 };
 
-export const enhetsveiledere = [
-    veilederMe,
-    {
-        ident: 'Z987654',
-        navn: 'Andersen, Anna',
-        fornavn: 'Anna',
-        etternavn: 'Andersen',
-    },
-];
+export const enhetsveiledere = {
+    enhet: { enhetId: '1234', navn: 'Nav Test' },
+    veilederListe: [
+        veilederMe,
+        {
+            ident: 'Z987654',
+            navn: 'Andersen, Anna',
+            fornavn: 'Anna',
+            etternavn: 'Andersen',
+        },
+    ],
+};

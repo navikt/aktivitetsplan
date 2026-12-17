@@ -86,7 +86,7 @@ const Deltakere = ({ brukerNavn }: Props) => {
     const [status, setStatus] = useState('');
     const medisinskBehandlerIndex =
         deltakere?.findIndex((deltaker) => deltaker.roller?.includes(MotedeltakerRolle.MEDISINSK_BEHANDLER)) ?? -1;
-    const [veilederListe, setVeilederListe] = useState<VeilederInfo[]>([]);
+    const [veilederListe, setVeilederListe] = useState<Pick<VeilederInfo, 'ident' | 'navn'>[]>([]);
 
     useEffect(() => {
         if (!aktivEnhet) {
