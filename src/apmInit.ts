@@ -6,7 +6,6 @@ init({
     namespace: 'dab',
     environment: getEnv(),
     // Check if version is automatically resolved before enabling or removing
-    // version: import.meta.env.VITE_RELEASE,
     ignoreErrors: [
         /Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.$/,
         // The above seems to not be working :(
