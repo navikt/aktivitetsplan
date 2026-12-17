@@ -18,13 +18,21 @@ const standardFontsDir = normalizePath(
 );
 
 export default defineConfig((
-    // { mode }
+    { command, mode }
 ) => {
-    // const env = loadEnv(mode, process.cwd());
-    // Make sure release is set client-side, automatic release tagging did not work
-    process.env.VITE_RELEASE = execSync('git rev-parse HEAD').toString().trim();
+    const clusterByMode: Record<string, string | undefined> = {
+        'dev-ekstern': 'dev-gcp',
+        'prod-ekstern': 'prod-gcp',
+    };
+    const cluster = command === 'build' ? clusterByMode[mode] : undefined;
+    const release = process.env.GITHUB_SHA ?? execSync('git rev-parse HEAD').toString().trim();
 
     return {
+        appType: 'spa',
+        define: {
+            'process.env.NAIS_CLUSTER_NAME': JSON.stringify(cluster) ?? 'undefined',
+            'process.env.GITHUB_SHA': JSON.stringify(release),
+        },
         worker: {
             format: 'es',
         },
