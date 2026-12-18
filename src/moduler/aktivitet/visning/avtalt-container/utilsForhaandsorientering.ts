@@ -17,10 +17,7 @@ export const getForhaandsorienteringText = (
     }
 };
 
-export const AVTALT_TEKST =
-    `Det er viktig at du gjennomfører denne aktiviteten med Nav. Gjør du ikke det, kan det medføre at ` +
-    'stønaden du mottar fra Nav bortfaller for en periode eller stanses. Hvis du ikke kan gjennomføre aktiviteten, ' +
-    'ber vi deg ta kontakt med veilederen din så snart som mulig.';
+export const AVTALT_TEKST = `Ta kontakt med oss så raskt som mulig hvis du ikke kan gjennomføre denne aktiviteten. Det er viktig fordi ytelsen din kan stanses eller bortfalle en periode hvis du ikke gjennomfører den`;
 
 export const AVTALT_TEKST_119 = `Ta kontakt med oss så raskt som mulig hvis du ikke kan gjennomføre denne aktiviteten.
 
