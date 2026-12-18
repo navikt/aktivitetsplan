@@ -29,7 +29,7 @@ it('viser popup og søkeresultater i shadow DOM', async () => {
         const user = userEvent.setup();
         const felt = within(container).getByRole('combobox', { name: 'Veileder 1' });
         act(() => felt.focus());
-        fireEvent.change(felt, { target: { value: 'Han' } });
+        fireEvent.input(felt, { target: { value: 'Han' } });
         await user.click(await within(container).findByRole('button', { name: 'Søk i hele Nav for veileder 1' }));
         expect(await within(container).findByRole('option', { name: 'Hansen, Hedda (Z111111)' })).toBeVisible();
         expect(shadow.activeElement).toBe(felt);
@@ -38,4 +38,5 @@ it('viser popup og søkeresultater i shadow DOM', async () => {
         host.remove();
     }
 });
+
 
