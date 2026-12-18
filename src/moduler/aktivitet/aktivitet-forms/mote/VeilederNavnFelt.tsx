@@ -173,6 +173,7 @@ const VeilederNavnFelt = ({ id, index, veiledere, enhetStatus, kanSoke }: Props)
                             type="button"
                             size="small"
                             variant="tertiary"
+                            className="mt-2"
                             icon={<MagnifyingGlassIcon aria-hidden />}
                             aria-label={`Søk i hele Nav for veileder ${index + 1}`}
                             onClick={sok}
