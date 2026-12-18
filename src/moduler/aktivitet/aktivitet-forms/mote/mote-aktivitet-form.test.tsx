@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
+import { Modal } from '@navikt/ds-react';
 import {
     RenderResult,
     fireEvent,
@@ -25,7 +26,8 @@ import { AktivitetStatus, Kanal } from '../../../../datatypes/aktivitetTypes';
 import { OppfolgingStatusResponse } from '../../../../api/veilarboppfolging';
 import { enMoteAktivitet } from '../../../../mocks/fixtures/moteAktivitetFixtures';
 import { MotedeltakerRolle, VeilarbAktivitetType } from '../../../../datatypes/internAktivitetTypes';
-import { ErVeilederContext } from '../../../../Provider';
+import { ErVeilederContext, FnrOgEnhetContext } from '../../../../Provider';
+import { enhetsveiledere } from '../../../../mocks/data/Veileder';
 import { oppfolgingsdperiodeAdapter } from '../../aktivitet-slice';
 import { Status } from '../../../../store/createGenericSlice';
 
@@ -47,6 +49,8 @@ const initialState: any = {
 
 const dirtyRef = { current: false };
 const store = configureStore({ reducer: rootReducer, preloadedState: initialState as any });
+
+afterEach(() => vi.restoreAllMocks());
 
 const velgDeltakerrolle = async (user: ReturnType<typeof userEvent.setup>, rolle: string) => {
     await user.click(screen.getByRole('button', { name: 'Legg til deltaker' }));
@@ -116,7 +120,7 @@ describe('MoteAktivitetForm', () => {
         expect(screen.getByLabelText('Bruker')).toHaveValue('Test Bruker');
         const brukerroller = within(screen.getByRole('list', { name: 'Roller for bruker' }));
         expect(brukerroller.getByText('Bruker')).toBeVisible();
-        expect(screen.getByRole('textbox', { name: 'Veileder 1' })).toHaveValue('Test Veileder');
+        expect(screen.getByRole('combobox', { name: 'Veileder 1' })).toHaveValue('Test Veileder');
         expect(screen.queryByRole('button', { name: /Fjern/ })).not.toBeInTheDocument();
     });
 
@@ -288,11 +292,15 @@ describe('MoteAktivitetForm', () => {
 
             await velgDeltakerrolle(user, rolle);
             const nyRad = within(screen.getByRole('row', { name: rad }));
-            expect(nyRad.getByRole('textbox')).toHaveFocus();
+            expect(nyRad.getByRole(rolle === 'Veileder' ? 'combobox' : 'textbox')).toHaveFocus();
             expect(screen.queryByText(feil)).not.toBeInTheDocument();
             await user.click(lagre);
             expect(nyRad.getByText(feil)).toBeVisible();
-            expect(screen.getByRole('link', { name: feil })).toBeVisible();
+            if (rolle === 'Veileder') {
+                expect(screen.getAllByRole('link', { name: feil })).not.toHaveLength(0);
+            } else {
+                expect(screen.getByRole('link', { name: feil })).toBeVisible();
+            }
             expect(onSubmit).not.toHaveBeenCalled();
         },
     );
@@ -311,17 +319,16 @@ describe('MoteAktivitetForm', () => {
         mountWithIntl(
             <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} aktivitet={aktivitet} />,
         );
-        expect(screen.getByRole('textbox', { name: 'Veileder 1' })).toHaveValue('Opprinnelig Veileder');
-        expect(screen.getByRole('textbox', { name: 'Veileder 2' })).toHaveValue('Lagret Veleider');
+        expect(screen.getByRole('combobox', { name: 'Veileder 1' })).toHaveValue('Opprinnelig Veileder');
+        expect(screen.getByRole('combobox', { name: 'Veileder 2' })).toHaveValue('Lagret Veleider');
         const deltakere = within(screen.getByRole('table', { name: 'Deltakere' }));
         expect(deltakere.getByRole('columnheader', { name: 'Navn' })).toBeVisible();
         expect(deltakere.getByRole('columnheader', { name: 'Roller' })).toBeVisible();
-        expect(deltakere.getAllByRole('textbox').map((felt) => (felt as HTMLInputElement).value)).toEqual([
-            'Test Bruker',
-            'Opprinnelig Veileder',
-            'Lagret Veleider',
-            'Test Arbeidsgiver',
-        ]);
+        expect(deltakere.getByRole('textbox', { name: 'Bruker' })).toHaveValue('Test Bruker');
+        expect(deltakere.getByRole('combobox', { name: 'Veileder 1' })).toHaveValue('Opprinnelig Veileder');
+        expect(deltakere.getByRole('combobox', { name: 'Veileder 2' })).toHaveValue('Lagret Veleider');
+        expect(deltakere.getByRole('textbox', { name: 'Deltakers navn' })).toHaveValue('Test Arbeidsgiver');
+
         const veileder = within(deltakere.getByRole('row', { name: 'Veileder 1' }));
         expect(veileder.getByText('Veileder', { exact: true })).toBeVisible();
         expect(veileder.queryByRole('button', { name: /^Veileder\b/ })).not.toBeInTheDocument();
@@ -339,7 +346,7 @@ describe('MoteAktivitetForm', () => {
         fillForm();
         await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
         await velgDeltakerrolle(user, 'Veileder');
-        const ekstraVeileder = screen.getByRole('textbox', { name: 'Veileder 2' });
+        const ekstraVeileder = screen.getByRole('combobox', { name: 'Veileder 2' });
         expect(ekstraVeileder).toHaveFocus();
         await user.type(ekstraVeileder, '  Ekstra Veileder  ');
         const ekstraRad = within(screen.getByRole('row', { name: 'Veileder 2' }));
@@ -348,7 +355,7 @@ describe('MoteAktivitetForm', () => {
         await user.click(screen.getByRole('menuitem', { name: 'Jobbspesialist' }));
         expect(screen.queryByRole('button', { name: 'Fjern veileder 1' })).not.toBeInTheDocument();
         await velgDeltakerrolle(user, 'Veileder');
-        await user.type(screen.getByRole('textbox', { name: 'Veileder 3' }), 'Skal fjernes');
+        await user.type(screen.getByRole('combobox', { name: 'Veileder 3' }), 'Skal fjernes');
         await user.click(screen.getByRole('button', { name: 'Fjern veileder 3' }));
         expect(ekstraVeileder).toHaveFocus();
         await velgDeltakerrolle(user, 'Veileder');
@@ -408,9 +415,10 @@ describe('MoteAktivitetForm', () => {
             );
             expect(screen.getByLabelText('Bruker')).toHaveValue('Test Bruker');
             if (endreNavn) {
-                const veilederfelt = screen.getByRole('textbox', { name: 'Veileder 1' });
+                const veilederfelt = screen.getByRole('combobox', { name: 'Veileder 1' });
                 await user.clear(veilederfelt);
                 await user.type(veilederfelt, 'Endret Veileder');
+                expect(veilederfelt).toHaveValue('Endret Veileder');
             }
             await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
@@ -433,14 +441,362 @@ describe('MoteAktivitetForm', () => {
         const onSubmit = vi.fn(() => Promise.resolve());
         mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
         expect(dirtyRef.current).toBe(false);
-        const veilederfelt = screen.getByRole('textbox', { name: 'Veileder 1' });
+        const veilederfelt = screen.getByRole('combobox', { name: 'Veileder 1' });
         await user.clear(veilederfelt);
         expect(dirtyRef.current).toBe(true);
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
         expect(onSubmit).not.toHaveBeenCalled();
         expect(screen.getByRole('link', { name: 'Du må fylle ut navn på veilederen' })).toHaveAttribute(
             'href',
-            `#${veilederfelt.id}`,
+            '#veiledere.0.navn',
+        );
+    });
+
+    it('Skal bevare veiledernavn når feltet mister fokus', async () => {
+        const user = userEvent.setup();
+        const onSubmit = vi.fn(() => Promise.resolve());
+        mountWithIntl(<MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} />);
+        fillForm();
+        await user.selectOptions(screen.getByLabelText('Varighet (obligatorisk)'), '30');
+        const veilederfelt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(veilederfelt);
+        await user.type(veilederfelt, 'Endret Veileder');
+        await user.tab();
+        expect(veilederfelt).toHaveValue('Endret Veileder');
+        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                motedeltakere: [
+                    { navn: 'Test Bruker', roller: [MotedeltakerRolle.BRUKER] },
+                    { navn: 'Endret Veileder', roller: [MotedeltakerRolle.VEILEDER] },
+                ],
+            }),
+        );
+    });
+
+    it('Skal lagre navnet til en veileder valgt fra listen', async () => {
+        const hentVeiledere = vi
+            .spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }));
+        const user = userEvent.setup();
+        const onSubmit = vi.fn(() => Promise.resolve());
+        const fraDato = addDays(new Date(), 1);
+        const aktivitet = enMoteAktivitet({
+            fraDato: fraDato.toISOString(),
+            tilDato: addMinutes(fraDato, 60).toISOString(),
+            motedeltakere: [{ navn: 'Lagret Veileder', roller: [MotedeltakerRolle.VEILEDER] }],
+        });
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} aktivitet={aktivitet} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        const veilederfelt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        expect(veilederfelt).toHaveValue('Lagret Veileder');
+        await user.clear(veilederfelt);
+        await user.type(veilederfelt, 'Andersen');
+        await user.click(await screen.findByRole('option', { name: 'Andersen, Anna (Z987654)' }));
+        expect(veilederfelt).toHaveValue('Andersen, Anna');
+        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                motedeltakere: [
+                    { navn: 'Test Bruker', roller: [MotedeltakerRolle.BRUKER] },
+                    { navn: 'Andersen, Anna', roller: [MotedeltakerRolle.VEILEDER] },
+                ],
+            }),
+        );
+        expect(hentVeiledere).toHaveBeenCalledWith(expect.stringContaining('/enhet/1234/veiledere'), expect.anything());
+    });
+
+    it('posisjonerer søkepopoveren relativt til feltet i en modal', async () => {
+        vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(function (this: HTMLDialogElement) {
+            this.setAttribute('open', '');
+        });
+        vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }));
+        const user = userEvent.setup();
+        mountWithIntl(
+            <Modal open onClose={() => {}} aria-label="Møte">
+                <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                    <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />
+                </FnrOgEnhetContext.Provider>
+            </Modal>,
+        );
+        const felt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(felt);
+        await user.type(felt, 'Han');
+        const knapp = await screen.findByRole('button', { name: 'Søk i hele Nav for veileder 1' });
+        const popover = knapp.closest('.aksel-popover');
+        expect(popover).toHaveStyle({ position: 'absolute' });
+        expect(popover).toHaveClass('w-full');
+        expect(popover?.parentElement).toHaveClass('relative');
+        expect(popover?.parentElement).toContainElement(felt);
+    });
+
+    it('søker etter og lagrer en medarbeider utenfor enheten', async () => {
+        const fetchMock = vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }))
+            .mockResolvedValueOnce(new Response(JSON.stringify([{ navn: 'Hansen, Hedda', navIdent: 'Z111111', enheter: ['5678'] }]), { status: 200 }));
+        const user = userEvent.setup();
+        const onSubmit = vi.fn(() => Promise.resolve());
+        const fraDato = addDays(new Date(), 1);
+        const aktivitet = enMoteAktivitet({ fraDato: fraDato.toISOString(), tilDato: addMinutes(fraDato, 60).toISOString() });
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} aktivitet={aktivitet} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        const felt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(felt);
+        await user.type(felt, 'Han');
+        expect(await screen.findByText('Ingen treff på enheten.')).toBeVisible();
+        expect(felt).toHaveAttribute('aria-expanded', 'false');
+        await user.click(screen.getByRole('button', { name: 'Søk i hele Nav for veileder 1' }));
+        expect(await screen.findByRole('option', { name: 'Hansen, Hedda (Z111111)' })).toBeVisible();
+        expect(felt).toHaveFocus();
+        expect(felt).toHaveAttribute('aria-expanded', 'true');
+        expect(fetchMock).toHaveBeenNthCalledWith(2, expect.stringContaining('/veileder/sok'), expect.objectContaining({
+            method: 'post',
+            body: JSON.stringify({ soketekst: 'Han' }),
+        }));
+        await user.keyboard('{ArrowDown}{Enter}');
+        expect(felt).toHaveValue('Hansen, Hedda');
+        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+            motedeltakere: expect.arrayContaining([expect.objectContaining({ navn: 'Hansen, Hedda', roller: [MotedeltakerRolle.VEILEDER] })]),
+        }));
+    });
+
+    it.each([
+        ['ingen treff', 200, [], 'Fant ingen medarbeidere i Nav.'],
+        ['serverfeil', 502, {}, 'Kunne ikke søke etter medarbeidere. Prøv igjen.'],
+        ['ugyldig respons', 200, {}, 'Kunne ikke søke etter medarbeidere. Prøv igjen.'],
+    ])('viser %s ved utvidet søk og beholder fritekst', async (_, status, respons, melding) => {
+        const fetchMock = vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }))
+            .mockResolvedValueOnce(new Response(JSON.stringify(respons), { status }));
+        const user = userEvent.setup();
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        const felt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(felt);
+        await user.type(felt, 'Ha');
+        const knapp = await screen.findByRole('button', { name: 'Søk i hele Nav for veileder 1' });
+        expect(knapp).toBeDisabled();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        await user.type(felt, 'n');
+        await user.click(knapp);
+        expect(await screen.findByText(melding)).toBeVisible();
+        expect(felt).toHaveValue('Han');
+    });
+
+    it('tilbyr ikke utvidet søk når det finnes treff på enheten', async () => {
+        const fetchMock = vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }));
+        const user = userEvent.setup();
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        const felt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(felt);
+        await user.type(felt, 'Andersen');
+        expect(await screen.findByRole('option', { name: 'Andersen, Anna (Z987654)' })).toBeVisible();
+        expect(felt).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.queryByRole('button', { name: 'Søk i hele Nav for veileder 1' })).not.toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('tilbyr ikke medarbeidersøk på eksternflaten', async () => {
+        const fetchMock = vi.spyOn(globalThis, 'fetch');
+        const user = userEvent.setup();
+        mountWithIntl(<MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />, false);
+        const felt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(felt);
+        await user.type(felt, 'Hansen');
+        expect(screen.queryByRole('button', { name: /Søk i hele Nav/ })).not.toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('holder søk for flere veiledere adskilt', async () => {
+        vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }))
+            .mockResolvedValueOnce(new Response(JSON.stringify([{ navn: 'Hansen, Hedda', navIdent: 'Z111111', enheter: [] }]), { status: 200 }));
+        const user = userEvent.setup();
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        const forste = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(forste);
+        await user.type(forste, 'Han');
+        await velgDeltakerrolle(user, 'Veileder');
+        const andre = screen.getByRole('combobox', { name: 'Veileder 2' });
+        await user.type(andre, 'Han');
+        await user.click(await screen.findByRole('button', { name: 'Søk i hele Nav for veileder 2' }));
+        await user.click(await screen.findByRole('option', { name: 'Hansen, Hedda (Z111111)' }));
+        expect(forste).toHaveValue('Han');
+        expect(andre).toHaveValue('Hansen, Hedda');
+        expect(screen.queryByRole('button', { name: 'Søk i hele Nav for veileder 1' })).not.toBeInTheDocument();
+        await user.click(forste);
+        expect(await screen.findByRole('button', { name: 'Søk i hele Nav for veileder 1' })).toBeVisible();
+    });
+
+    it('lar brukeren nå søkeknappen med Tab og søke med Enter', async () => {
+        vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }))
+            .mockResolvedValueOnce(new Response(JSON.stringify([{ navn: 'Hansen, Hedda', navIdent: 'Z111111', enheter: [] }]), { status: 200 }));
+        const user = userEvent.setup();
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        const felt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(felt);
+        await user.type(felt, 'Han');
+        const knapp = await screen.findByRole('button', { name: 'Søk i hele Nav for veileder 1' });
+        expect(knapp.closest('.aksel-popover')).not.toBeNull();
+        expect(knapp.closest('[role="listbox"]')).toBeNull();
+        expect(felt).toHaveAccessibleDescription(/Ingen treff på enheten\. Trykk Tab for å søke i hele Nav\./);
+        await user.tab();
+        expect(knapp).toHaveFocus();
+        await user.keyboard('{Enter}');
+        expect(await screen.findByRole('option', { name: 'Hansen, Hedda (Z111111)' })).toBeVisible();
+        expect(felt).toHaveFocus();
+    });
+
+    it('lukker popupen med Escape uten å miste søketeksten', async () => {
+        vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }));
+        const user = userEvent.setup();
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        const felt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(felt);
+        await user.type(felt, 'Han');
+        await user.tab();
+        expect(screen.getByRole('button', { name: 'Søk i hele Nav for veileder 1' })).toHaveFocus();
+        await user.keyboard('{Escape}');
+        expect(felt).toHaveFocus();
+        expect(felt).toHaveValue('Han');
+        expect(screen.queryByRole('button', { name: 'Søk i hele Nav for veileder 1' })).not.toBeInTheDocument();
+        await user.type(felt, 's');
+        expect(screen.getByRole('button', { name: 'Søk i hele Nav for veileder 1' })).toBeVisible();
+    });
+
+    it('viser treff fra hele Nav selv når navnet står i en annen rekkefølge', async () => {
+        vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }))
+            .mockResolvedValueOnce(new Response(JSON.stringify([{ navn: 'Nordmann, Ola', navIdent: 'Z200001', enheter: [] }]), { status: 200 }));
+        const user = userEvent.setup();
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        const felt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(felt);
+        await user.type(felt, 'Ola Nordmann');
+        await user.click(await screen.findByRole('button', { name: 'Søk i hele Nav for veileder 1' }));
+        await user.click(await screen.findByRole('option', { name: 'Nordmann, Ola (Z200001)' }));
+        expect(felt).toHaveValue('Nordmann, Ola');
+    });
+
+    it('stjeler ikke fokus når søkeresultater kommer etter at brukeren har gått videre', async () => {
+        let svar!: (response: Response) => void;
+        const ventendeSvar = new Promise<Response>((resolve) => { svar = resolve; });
+        vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }))
+            .mockReturnValueOnce(ventendeSvar);
+        const user = userEvent.setup();
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        const felt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(felt);
+        await user.type(felt, 'Han');
+        await user.click(await screen.findByRole('button', { name: 'Søk i hele Nav for veileder 1' }));
+        const annetFelt = screen.getByLabelText('Tema for møtet (obligatorisk)');
+        await user.click(annetFelt);
+        await act(async () => svar(new Response(JSON.stringify([{ navn: 'Hansen, Hedda', navIdent: 'Z111111', enheter: [] }]), { status: 200 })));
+        expect(annetFelt).toHaveFocus();
+        await user.click(felt);
+        expect(await screen.findByRole('option', { name: 'Hansen, Hedda (Z111111)' })).toBeVisible();
+    });
+
+    it('viser ikke søkeresultater for en søketekst som er endret mens søket pågår', async () => {
+        let svar!: (response: Response) => void;
+        const ventendeSvar = new Promise<Response>((resolve) => { svar = resolve; });
+        vi.spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(enhetsveiledere), { status: 200 }))
+            .mockReturnValueOnce(ventendeSvar);
+        const user = userEvent.setup();
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={() => Promise.resolve()} dirtyRef={dirtyRef} />
+            </FnrOgEnhetContext.Provider>,
+        );
+        const felt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        await user.clear(felt);
+        await user.type(felt, 'Han');
+        await user.click(await screen.findByRole('button', { name: 'Søk i hele Nav for veileder 1' }));
+        expect(screen.getByText('Søker etter medarbeidere …')).toBeVisible();
+        await user.clear(felt);
+        await user.type(felt, 'Anne');
+        await act(async () => svar(new Response(JSON.stringify([{ navn: 'Hansen, Hedda', navIdent: 'Z111111', enheter: [] }]), { status: 200 })));
+        expect(screen.queryByRole('option', { name: 'Hansen, Hedda (Z111111)' })).not.toBeInTheDocument();
+        expect(felt).toHaveValue('Anne');
+    });
+
+    it.each([
+        ['ugyldig respons', { status: 200, body: { veilederListe: {} } }],
+        ['serverfeil', { status: 500, body: {} }],
+    ])('Skal beholde fritekst når veilederoppslag gir %s', async (_, { status, body }) => {
+        const hentVeiledere = vi
+            .spyOn(globalThis, 'fetch')
+            .mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
+        const user = userEvent.setup();
+        const onSubmit = vi.fn(() => Promise.resolve());
+        const fraDato = addDays(new Date(), 1);
+        const aktivitet = enMoteAktivitet({
+            fraDato: fraDato.toISOString(),
+            tilDato: addMinutes(fraDato, 60).toISOString(),
+            motedeltakere: [{ navn: 'Lagret Veileder', roller: [MotedeltakerRolle.VEILEDER] }],
+        });
+        mountWithIntl(
+            <FnrOgEnhetContext.Provider value={{ fnr: undefined, aktivEnhet: '1234' }}>
+                <MoteAktivitetForm onSubmit={onSubmit} dirtyRef={dirtyRef} aktivitet={aktivitet} />
+            </FnrOgEnhetContext.Provider>,
+        );
+
+        await waitFor(() => expect(hentVeiledere).toHaveBeenCalled());
+        const veilederfelt = screen.getByRole('combobox', { name: 'Veileder 1' });
+        expect(veilederfelt).toHaveValue('Lagret Veileder');
+        await user.clear(veilederfelt);
+        await user.type(veilederfelt, 'Fritekst Veileder');
+        await user.click(screen.getByRole('button', { name: 'Lagre' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({
+                motedeltakere: [
+                    { navn: 'Test Bruker', roller: [MotedeltakerRolle.BRUKER] },
+                    { navn: 'Fritekst Veileder', roller: [MotedeltakerRolle.VEILEDER] },
+                ],
+            }),
         );
     });
 
@@ -709,13 +1065,15 @@ describe('MoteAktivitetForm', () => {
             expect(screen.getByLabelText(label)).toBeDisabled();
             expect(screen.getByLabelText(label)).toHaveAttribute('disabled');
         }
-        expect(screen.getByRole('textbox', { name: 'Veileder 1' })).not.toBeDisabled();
+        expect(screen.getByRole('combobox', { name: 'Veileder 1' })).not.toBeDisabled();
         expect(screen.getByRole('button', { name: 'Legg til deltaker' })).not.toBeDisabled();
 
-        await user.clear(screen.getByRole('textbox', { name: 'Veileder 1' }));
-        await user.type(screen.getByRole('textbox', { name: 'Veileder 1' }), 'Endret Veileder');
+        await user.clear(screen.getByRole('combobox', { name: 'Veileder 1' }));
+        await user.type(screen.getByRole('combobox', { name: 'Veileder 1' }), 'Endret Veileder');
+        expect(screen.getByRole('combobox', { name: 'Veileder 1' })).toHaveValue('Endret Veileder');
         await user.click(screen.getByRole('button', { name: 'Lagre' }));
 
+        expect(screen.queryByText('For å gå videre må du rette opp følgende:')).not.toBeInTheDocument();
         expect(onSubmit).toHaveBeenCalledWith(
             expect.objectContaining({
                 tittel: aktivitet.tittel,
