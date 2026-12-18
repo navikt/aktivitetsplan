@@ -10,7 +10,6 @@ import {
     Table,
     Tag,
     TextField,
-    UNSAFE_Combobox,
     VStack
 } from '@navikt/ds-react';
 import React, { type ReactElement, useEffect, useRef, useState } from 'react';
@@ -27,6 +26,7 @@ import { useErVeileder } from '../../../../Provider';
 import { useFnrOgEnhetContext } from '../../../../Provider';
 import { fetchEnhetsveiledere } from '../../../../api/veilederAPI';
 import type { VeilederInfo } from '../../../../datatypes/types';
+import VeilederNavnFelt from './VeilederNavnFelt';
 
 interface Props {
     brukerNavn?: string;
@@ -82,21 +82,31 @@ const Deltakere = ({ brukerNavn }: Props) => {
     const deltakere = useWatch({ control, name: 'deltakere' });
     const veiledere = useFieldArray({ control, name: 'veiledere' });
     const leggTilRef = useRef<HTMLButtonElement>(null);
-    const veilederfeltSomIgnorererNesteTomming = useRef(new Set<string>());
     const [status, setStatus] = useState('');
     const medisinskBehandlerIndex =
         deltakere?.findIndex((deltaker) => deltaker.roller?.includes(MotedeltakerRolle.MEDISINSK_BEHANDLER)) ?? -1;
     const [veilederListe, setVeilederListe] = useState<Pick<VeilederInfo, 'ident' | 'navn'>[]>([]);
+    const [enhetStatus, setEnhetStatus] = useState<'ikke-startet' | 'laster' | 'ferdig' | 'feilet'>('ikke-startet');
 
     useEffect(() => {
+        let aktiv = true;
+        setVeilederListe([]);
         if (!aktivEnhet) {
-            setVeilederListe([]);
+            setEnhetStatus('ikke-startet');
             return;
         }
 
+        setEnhetStatus('laster');
         fetchEnhetsveiledere(aktivEnhet)
-            .then(setVeilederListe)
-            .catch(() => setVeilederListe([]));
+            .then((veiledere) => {
+                if (!aktiv) return;
+                setVeilederListe(veiledere);
+                setEnhetStatus('ferdig');
+            })
+            .catch(() => {
+                if (aktiv) setEnhetStatus('feilet');
+            });
+        return () => { aktiv = false; };
     }, [aktivEnhet]);
 
     const leggTilDeltaker = (rolle: MotedeltakerRolle) => {
@@ -134,40 +144,12 @@ const Deltakere = ({ brukerNavn }: Props) => {
                 <Table.DataCell colSpan={3} className="align-top">
                     <div className="grid grid-cols-[40%_minmax(0,1fr)_3rem] gap-x-4">
                         {erVeileder ? (
-                            <Controller
-                                control={control}
-                                name={navnId}
-                                render={({ field, fieldState }) => (
-                                    <UNSAFE_Combobox
-                                        ref={field.ref}
-                                        id={`deltaker-navn-${id}`}
-                                        name={navnId}
-                                        size="small"
-                                        label={radnavn}
-                                        hideLabel
-                                        placeholder="Søk på navn eller Nav-ident"
-                                        options={veilederListe.map((veileder) => ({
-                                            label: `${veileder.navn} (${veileder.ident})`,
-                                            value: veileder.ident,
-                                        }))}
-                                        selectedOptions={[]}
-                                        shouldShowSelectedOptions={false}
-                                        value={field.value}
-                                        onChange={(verdi) => {
-                                            if (veilederfeltSomIgnorererNesteTomming.current.delete(id) && verdi === '') return;
-                                            field.onChange(verdi);
-                                        }}
-                                        onBlur={field.onBlur}
-                                        onClear={(event) => {
-                                            if (event.type === 'blur') veilederfeltSomIgnorererNesteTomming.current.add(id);
-                                        }}
-                                        onToggleSelected={(ident, isSelected) => {
-                                            veilederfeltSomIgnorererNesteTomming.current.add(id);
-                                            field.onChange(isSelected ? (veilederListe.find((veileder) => veileder.ident === ident)?.navn ?? '') : '');
-                                        }}
-                                        error={fieldState.error?.message}
-                                    />
-                                )}
+                            <VeilederNavnFelt
+                                id={id}
+                                index={index}
+                                veiledere={veilederListe}
+                                enhetStatus={enhetStatus}
+                                kanSoke={erInnloggetVeileder}
                             />
                         ) : (
                             <TextField

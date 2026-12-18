@@ -27,7 +27,7 @@ import { malListe, opprettMal, sisteMal } from './data/mal';
 import { me } from './data/me';
 import getOppfolging, { defaultMockOppfolgingsPerioder, settDigital } from './data/oppfolging';
 import { getPerson, getPostadresse } from './data/person';
-import { enhetsveiledere, veilederMe } from './data/Veileder';
+import { enhetsveiledere, medarbeidere, veilederMe } from './data/Veileder';
 import pdfForhaandsvisning from './fixtures/pdfForhaandsvisning.json';
 import {
     aktivitetFeilet,
@@ -215,6 +215,18 @@ export const handlers = [
     // veilarbveileder
     http.get('/veilarbveileder/api/veileder/me', jsonResponse(veilederMe)),
     http.get('/veilarbveileder/api/enhet/:enhetId/veiledere', jsonResponse(enhetsveiledere)),
+    http.post('/veilarbveileder/api/veileder/sok', async ({ request }) => {
+        const { soketekst } = (await request.json()) as { soketekst: string };
+        const sokeord = soketekst.trim().toLocaleLowerCase().split(/[\s,]+/);
+        return HttpResponse.json(
+            medarbeidere
+                .filter(({ navn, navIdent }) => {
+                    const tekst = `${navn} ${navIdent}`.toLocaleLowerCase();
+                    return sokeord.every((ord) => tekst.includes(ord));
+                })
+                .slice(0, 20),
+        );
+    }),
 
     // veilarboppgave
     http.get('/veilarboppgave/api/oppgavehistorikk', jsonResponse([])),
