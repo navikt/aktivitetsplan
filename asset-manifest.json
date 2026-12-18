@@ -1,0 +1,219 @@
+{
+  "_RadioGroup-JhuhFI38.js": {
+    "file": "assets/RadioGroup-JhuhFI38.js",
+    "name": "RadioGroup",
+    "imports": [
+      "_rolldown-runtime-Dd404Og2.js",
+      "index.html",
+      "_match-Bp1spwjy.js"
+    ]
+  },
+  "_forhaandsorienteringTypes-C_5aqf7D.js": {
+    "file": "assets/forhaandsorienteringTypes-C_5aqf7D.js",
+    "name": "forhaandsorienteringTypes",
+    "imports": [
+      "index.html",
+      "_match-Bp1spwjy.js"
+    ]
+  },
+  "_hash-P7NzEyk7.js": {
+    "file": "assets/hash-P7NzEyk7.js",
+    "name": "hash"
+  },
+  "_match-Bp1spwjy.js": {
+    "file": "assets/match-Bp1spwjy.js",
+    "name": "match",
+    "imports": [
+      "index.html"
+    ]
+  },
+  "_rolldown-runtime-Dd404Og2.js": {
+    "file": "assets/rolldown-runtime-Dd404Og2.js",
+    "name": "rolldown-runtime"
+  },
+  "_routerConfig-3gYq2OhU.css": {
+    "file": "assets/routerConfig-3gYq2OhU.css",
+    "src": "_routerConfig-3gYq2OhU.css"
+  },
+  "_routerConfig-CO12J1rk.js": {
+    "file": "assets/routerConfig-CO12J1rk.js",
+    "name": "routerConfig",
+    "imports": [
+      "_rolldown-runtime-Dd404Og2.js",
+      "index.html",
+      "_forhaandsorienteringTypes-C_5aqf7D.js",
+      "_RadioGroup-JhuhFI38.js"
+    ],
+    "css": [
+      "assets/routerConfig-3gYq2OhU.css"
+    ],
+    "assets": [
+      "assets/pdf.worker.entry-CzZcta30.js"
+    ]
+  },
+  "_src-CL4i_Q8r.js": {
+    "file": "assets/src-CL4i_Q8r.js",
+    "name": "src"
+  },
+  "_transport-DcD-zh1K.js": {
+    "file": "assets/transport-DcD-zh1K.js",
+    "name": "transport",
+    "imports": [
+      "src/rootWrapper.tsx"
+    ]
+  },
+  "index.html": {
+    "file": "assets/index-DcKlDcK4.js",
+    "name": "index",
+    "src": "index.html",
+    "isEntry": true,
+    "imports": [
+      "_rolldown-runtime-Dd404Og2.js"
+    ],
+    "dynamicImports": [
+      "src/webcomponentWrapper.tsx",
+      "src/rootWrapper.tsx",
+      "src/mocks/index.ts",
+      "src/mocks/demo/DemoBanner.tsx"
+    ]
+  },
+  "node_modules/.pnpm/@grafana+rrweb-snapshot@2.0.0-grafana.2/node_modules/@grafana/rrweb-snapshot/dist/rrweb-snapshot.js": {
+    "file": "assets/rrweb-snapshot-Bd9GbvNx.js",
+    "name": "rrweb-snapshot",
+    "src": "node_modules/.pnpm/@grafana+rrweb-snapshot@2.0.0-grafana.2/node_modules/@grafana/rrweb-snapshot/dist/rrweb-snapshot.js",
+    "isDynamicEntry": true
+  },
+  "node_modules/.pnpm/@grafana+rrweb@2.0.0-grafana.2/node_modules/@grafana/rrweb/dist/rrweb.js": {
+    "file": "assets/rrweb-lUtHu-Mp.js",
+    "name": "rrweb",
+    "src": "node_modules/.pnpm/@grafana+rrweb@2.0.0-grafana.2/node_modules/@grafana/rrweb/dist/rrweb.js",
+    "isDynamicEntry": true
+  },
+  "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/replay/events.js": {
+    "file": "assets/events-IMaHgPzP.js",
+    "name": "events",
+    "src": "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/replay/events.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/rootWrapper.tsx",
+      "_hash-P7NzEyk7.js"
+    ]
+  },
+  "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/replay/recording.js": {
+    "file": "assets/recording-B7d98njF.js",
+    "name": "recording",
+    "src": "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/replay/recording.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_hash-P7NzEyk7.js",
+      "_transport-DcD-zh1K.js",
+      "index.html"
+    ],
+    "dynamicImports": [
+      "node_modules/.pnpm/@grafana+rrweb@2.0.0-grafana.2/node_modules/@grafana/rrweb/dist/rrweb.js"
+    ]
+  },
+  "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/replay/snapshot.js": {
+    "file": "assets/snapshot-RVotPBzQ.js",
+    "name": "snapshot",
+    "src": "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/replay/snapshot.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/rootWrapper.tsx",
+      "_hash-P7NzEyk7.js",
+      "_transport-DcD-zh1K.js",
+      "index.html"
+    ],
+    "dynamicImports": [
+      "node_modules/.pnpm/@grafana+rrweb-snapshot@2.0.0-grafana.2/node_modules/@grafana/rrweb-snapshot/dist/rrweb-snapshot.js"
+    ]
+  },
+  "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/tracing.js": {
+    "file": "assets/tracing-C9P1R0N0.js",
+    "name": "tracing",
+    "src": "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/tracing.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-Dd404Og2.js",
+      "src/rootWrapper.tsx"
+    ]
+  },
+  "src/mocks/demo/DemoBanner.tsx": {
+    "file": "assets/DemoBanner-QjusghID.js",
+    "name": "DemoBanner",
+    "src": "src/mocks/demo/DemoBanner.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-Dd404Og2.js",
+      "_RadioGroup-JhuhFI38.js",
+      "index.html",
+      "_src-CL4i_Q8r.js"
+    ],
+    "css": [
+      "assets/DemoBanner-CwnhfkBO.css"
+    ]
+  },
+  "src/mocks/index.ts": {
+    "file": "assets/mocks-Bn6gcDKI.js",
+    "name": "mocks",
+    "src": "src/mocks/index.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-Dd404Og2.js",
+      "index.html",
+      "_forhaandsorienteringTypes-C_5aqf7D.js"
+    ]
+  },
+  "src/rootWrapper.tsx": {
+    "file": "assets/rootWrapper-D4TqbZ4L.js",
+    "name": "rootWrapper",
+    "src": "src/rootWrapper.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-Dd404Og2.js",
+      "_routerConfig-CO12J1rk.js",
+      "index.html"
+    ],
+    "dynamicImports": [
+      "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/tracing.js",
+      "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/replay/recording.js",
+      "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/replay/events.js",
+      "node_modules/.pnpm/@nais+apm@0.7.5_@grafana+faro-react@2.16.1_react-dom@19.3.1_react@19.3.1__react-router-_25308624bbfc1153b0a219d86be3dd2a/node_modules/@nais/apm/dist/replay/snapshot.js"
+    ],
+    "css": [
+      "assets/rootWrapper-Bomq0Ktg.css"
+    ]
+  },
+  "src/webcomponentWrapper.tsx": {
+    "file": "assets/webcomponentWrapper-ohra_DnX.js",
+    "name": "webcomponentWrapper",
+    "src": "src/webcomponentWrapper.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-Dd404Og2.js",
+      "index.html",
+      "_RadioGroup-JhuhFI38.js",
+      "_routerConfig-CO12J1rk.js",
+      "_src-CL4i_Q8r.js"
+    ]
+  },
+  "_worker_assets/pdf.worker.entry-CzZcta30.js": {
+    "src": "node_modules/.pnpm/react-pdf@10.5.0_@types+react@19.3.4_react-dom@19.3.1_react@19.3.1__react@19.3.1/node_modules/react-pdf/dist/pdf.worker.entry.js",
+    "file": "assets/pdf.worker.entry-CzZcta30.js",
+    "isWorkerEntry": true,
+    "name": "pdf.worker.entry",
+    "isDynamicEntry": false,
+    "isWorker": true,
+    "dynamicImports": [
+      "_worker_assets/pdf.worker-DecxQHxy.js"
+    ]
+  },
+  "_worker_assets/pdf.worker-DecxQHxy.js": {
+    "src": "node_modules/.pnpm/pdfjs-dist@5.4.296/node_modules/pdfjs-dist/build/pdf.worker.mjs",
+    "file": "assets/pdf.worker-DecxQHxy.js",
+    "isWorkerEntry": false,
+    "name": "pdf.worker",
+    "isDynamicEntry": true,
+    "isWorker": true
+  }
+}
