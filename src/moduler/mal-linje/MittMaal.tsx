@@ -62,6 +62,7 @@ function MittMaal() {
                         <MalContent
                             disabled={disabled}
                             mal={mal}
+                            dato={malData?.dato}
                             erUtvidet={erUtvidet}
                             onKanUtvidesChange={setKanUtvides}
                         />
