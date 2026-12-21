@@ -10,25 +10,36 @@ export default () =>
         serviceWorker: {
             url: `${import.meta.env.BASE_URL}mockServiceWorker.js`,
         },
-        onUnhandledRequest: (req, print) => {
+        onUnhandledFrame: ({ frame, defaults }) => {
             const hostBlacklist = ['nav.psplugin.com', 'dekoratoren.ekstern.dev.nav.no'];
             const ignoredFileExtensions = ['.ts', '.js', '.tsx', '.jsx', 'css', 'svg', 'png', '.less'];
 
-            const url = new URL(req.url);
+            const data = frame.data;
+            if (
+                frame.protocol === 'http' &&
+                typeof data === 'object' &&
+                data !== null &&
+                'request' in data &&
+                data.request instanceof Request
+            ) {
+                const url = new URL(data.request.url);
 
-            const ignore =
-                hostBlacklist.some((route) => url.host.includes(route)) ||
-                ignoredFileExtensions.some((fileExtension) => url.pathname.endsWith(fileExtension));
-            if (ignore) {
-                return;
+                const ignore =
+                    hostBlacklist.some((route) => url.host.includes(route)) ||
+                    ignoredFileExtensions.some((fileExtension) => url.pathname.endsWith(fileExtension));
+                if (ignore) {
+                    return;
+                }
             }
 
-            print.warning();
+            defaults.warn();
         },
     });
 
 injectDecoratorClientSide({
     env: 'dev',
-    simple: false,
-    chatbot: true,
+    params: {
+        simple: false,
+        chatbot: true,
+    },
 });
