@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
       - name: deploy gcp prod ekstern
-        uses: nais/deploy/actions/deploy@92b98b553310e3c9b581006f6c5fa969efd3d3e0 # ratchet:nais/deploy/actions/deploy@v2
+        uses: nais/deploy/actions/deploy@c9daf8cb60fe658773964ad6d548d92d441705c7 # ratchet:nais/deploy/actions/deploy@v2
         env:
           CLUSTER: prod-gcp
           RESOURCE: nais/prod-ekstern.yaml
