@@ -12,7 +12,7 @@ import {
     TextField,
     VStack
 } from '@navikt/ds-react';
-import React, { type ReactElement, useRef, useState } from 'react';
+import React, { type ReactElement, useEffect, useRef, useState } from 'react';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 
 import {
@@ -23,6 +23,10 @@ import {
 } from '../../../../datatypes/internAktivitetTypes';
 import type { MoteAktivitetFormValuesInner } from './MoteAktivitetForm';
 import { useErVeileder } from '../../../../Provider';
+import { useFnrOgEnhetContext } from '../../../../Provider';
+import { fetchEnhetsveiledere } from '../../../../api/veilederAPI';
+import type { VeilederInfo } from '../../../../datatypes/types';
+import VeilederNavnFelt from './VeilederNavnFelt';
 
 interface Props {
     brukerNavn?: string;
@@ -67,6 +71,7 @@ const RolleMeny = ({
 
 const Deltakere = ({ brukerNavn }: Props) => {
     const erInnloggetVeileder = useErVeileder();
+    const { aktivEnhet } = useFnrOgEnhetContext();
     const {
         control,
         register,
@@ -80,6 +85,29 @@ const Deltakere = ({ brukerNavn }: Props) => {
     const [status, setStatus] = useState('');
     const medisinskBehandlerIndex =
         deltakere?.findIndex((deltaker) => deltaker.roller?.includes(MotedeltakerRolle.MEDISINSK_BEHANDLER)) ?? -1;
+    const [veilederListe, setVeilederListe] = useState<Pick<VeilederInfo, 'ident' | 'navn'>[]>([]);
+    const [enhetStatus, setEnhetStatus] = useState<'ikke-startet' | 'laster' | 'ferdig' | 'feilet'>('ikke-startet');
+
+    useEffect(() => {
+        let aktiv = true;
+        setVeilederListe([]);
+        if (!aktivEnhet) {
+            setEnhetStatus('ikke-startet');
+            return;
+        }
+
+        setEnhetStatus('laster');
+        fetchEnhetsveiledere(aktivEnhet)
+            .then((veiledere) => {
+                if (!aktiv) return;
+                setVeilederListe(veiledere);
+                setEnhetStatus('ferdig');
+            })
+            .catch(() => {
+                if (aktiv) setEnhetStatus('feilet');
+            });
+        return () => { aktiv = false; };
+    }, [aktivEnhet]);
 
     const leggTilDeltaker = (rolle: MotedeltakerRolle) => {
         const erVeileder = rolle === MotedeltakerRolle.VEILEDER;
@@ -110,18 +138,29 @@ const Deltakere = ({ brukerNavn }: Props) => {
         const erVeileder = gruppe === 'veiledere';
         const radnavn = erVeileder ? `Veileder ${index + 1}` : `Deltaker ${index + 1}`;
         const rolleId = `${gruppe}.${index}.roller` as const;
+        const navnId = `${gruppe}.${index}.navn` as const;
         return (
             <Table.Row key={id} aria-label={radnavn} className="align-top">
                 <Table.DataCell colSpan={3} className="align-top">
                     <div className="grid grid-cols-[40%_minmax(0,1fr)_3rem] gap-x-4">
-                        <TextField
-                            id={`deltaker-navn-${id}`}
-                            size="small"
-                            label={erVeileder ? radnavn : 'Deltakers navn'}
-                            hideLabel
-                            {...register(`${gruppe}.${index}.navn`)}
-                            error={errors[gruppe]?.[index]?.navn?.message}
-                        />
+                        {erVeileder ? (
+                            <VeilederNavnFelt
+                                id={id}
+                                index={index}
+                                veiledere={veilederListe}
+                                enhetStatus={enhetStatus}
+                                kanSoke={erInnloggetVeileder}
+                            />
+                        ) : (
+                            <TextField
+                                id={`deltaker-navn-${id}`}
+                                size="small"
+                                label="Deltakers navn"
+                                hideLabel
+                                {...register(navnId)}
+                                error={errors[gruppe]?.[index]?.navn?.message}
+                            />
+                        )}
                         <div className={rolleKolonneInnrykk}>
                             <Controller
                                 control={control}
